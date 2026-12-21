@@ -1,5 +1,7 @@
 # RAID Log Builder
 
+[![Tests](https://github.com/IseetPanja212/raid-log-builder/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/raid-log-builder/actions/workflows/tests.yml)
+
 Paste your meeting notes and get a RAID log back: risks, assumptions, issues, decisions and actions, with owners, due dates and severity. The AI part runs on your own computer through LM Studio or Ollama, so your notes never go to a cloud service.
 
 **Try it:** https://iseetpanja212.github.io/raid-log-builder/ (there's a sample you can view without installing anything)
@@ -21,6 +23,22 @@ This tool gets you the same result with a model running on your own laptop. The 
 - Lets you edit everything in place, filter by type and search
 - Exports to Excel (with a summary sheet), CSV, or Markdown for Confluence, Notion, Jira or GitHub
 - Splits long notes into parts so smaller models with short context windows still work
+
+## Batch mode in Python
+
+For a backlog of meetings, `python/raid_batch.py` runs a whole folder of notes through your local model and writes one Excel RAID log, with a sheet for each of the log, a summary and the meetings processed.
+
+```
+pip install openpyxl
+python python/raid_batch.py "Meeting notes/" --out raid-log.xlsx
+```
+
+- Reads `.txt`, `.md` and `.docx` files, including subfolders.
+- Takes the meeting date from the file name (`2026-12-14 weekly sync.txt`), or else the file's modified date, and processes meetings in date order so IDs count up across the project.
+- Uses the same prompt, quote check, duplicate merging and numbering as the web app. A test checks that the Python prompt matches the web app's word for word.
+- Like the web app, it refuses to talk to anything but `localhost`.
+
+Options: `--url` (Ollama is `http://localhost:11434/v1`), `--model` (defaults to the first chat model loaded), `--project`.
 
 ## Privacy, and how to check it
 
@@ -57,9 +75,12 @@ No build step and no dependencies. It's plain HTML, CSS and JavaScript modules.
 ## Running the tests
 
 ```
-npm test                 # unit tests (Node 20+)
-python3 tests/e2e.py     # full browser run against a fake model server (needs Playwright)
+npm test                                                # unit tests (Node 20+)
+cd python && python -m unittest discover -s tests       # batch script tests, with a fake model server
+python3 tests/e2e.py                                    # full browser run against a fake model server (needs Playwright)
 ```
+
+The unit and Python tests run on every push through GitHub Actions.
 
 The end-to-end test starts a fake LM Studio server, connects the page to it, builds a log from the sample notes, checks that a made-up item gets flagged, edits a row, reloads to confirm it was saved, runs a second meeting to check numbering, and opens the Excel export.
 
