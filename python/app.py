@@ -1,4 +1,4 @@
-"""RAID Log Builder batch app for Windows: drag a folder of meeting notes onto it, or
+"""Debrief batch app for Windows: drag a folder of meeting notes onto it, or
 double-click and pick one. Uses LM Studio (or Ollama) on this computer and writes
 "RAID log.xlsx" into the folder."""
 import os
@@ -58,7 +58,7 @@ def find_server(servers=SERVERS):
 
 
 def main(argv: list[str], servers=SERVERS) -> int:
-    print("RAID Log Builder: turn a folder of meeting notes into one RAID log\n")
+    print("Debrief: turn a folder of meeting notes into one RAID log\n")
     inputs = argv or [pick_folder()]
     inputs = [i for i in inputs if i]
     if not inputs:

@@ -1,4 +1,4 @@
-# RAID Log Builder
+# Debrief: meeting notes to a RAID log
 
 [![Tests](https://github.com/IseetPanja212/raid-log-builder/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/raid-log-builder/actions/workflows/tests.yml)
 
@@ -6,7 +6,7 @@ Paste your meeting notes and get a RAID log back: risks, assumptions, issues, de
 
 **Try it:** https://iseetpanja212.github.io/raid-log-builder/ (there's a sample you can view without installing anything)
 
-![RAID Log Builder showing a log built from sample meeting notes](docs/screenshot.png)
+![Debrief showing a log built from sample meeting notes](docs/screenshot.png)
 
 ## Why I built it
 
@@ -26,7 +26,7 @@ This tool gets you the same result with a model running on your own laptop. The 
 
 ## Windows app for a whole folder of notes
 
-[Download RAID Log Builder.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/RAID.Log.Builder.exe). Start LM Studio's server with a model loaded, then drag a folder of meeting notes onto the app, or double-click it and pick the folder. It writes `RAID log.xlsx` into the folder and opens it. You don't need to install anything, Python included.
+[Download Debrief.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/Debrief.exe). Start LM Studio's server with a model loaded, then drag a folder of meeting notes onto the app, or double-click it and pick the folder. It writes `RAID log.xlsx` into the folder and opens it. You don't need to install anything, Python included.
 
 ## Batch mode in Python
 

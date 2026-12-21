@@ -21,7 +21,7 @@ jobs:
           python -m unittest discover -s tests -v
       - name: Build
         working-directory: python
-        run: pyinstaller --onefile --console --name "RAID Log Builder" app.py
+        run: pyinstaller --onefile --console --name "Debrief" app.py
       - name: Try it on Windows (no model server here, so it should explain how to start one)
         working-directory: python
         env:
@@ -30,7 +30,7 @@ jobs:
         run: |
           New-Item -ItemType Directory notes | Out-Null
           Set-Content notes\2026-12-14-sync.txt "Ana will send the budget by Friday."
-          $out = & ".\dist\RAID Log Builder.exe" notes | Out-String
+          $out = & ".\dist\Debrief.exe" notes | Out-String
           Write-Output $out
           if ($out -notmatch "Couldn't find LM Studio") { exit 1 }
           exit 0
@@ -40,8 +40,8 @@ jobs:
           tag_name: windows-app
           name: Windows app
           body: |
-            **RAID Log Builder batch app for Windows.** No install and no Python needed.
-            Start LM Studio's server with a model loaded. Then drag a folder of meeting notes (.txt, .md or .docx) onto `RAID Log Builder.exe`, or double-click it and pick the folder. It writes `RAID log.xlsx` into that folder and opens it.
+            **Debrief batch app for Windows.** No install and no Python needed.
+            Start LM Studio's server with a model loaded. Then drag a folder of meeting notes (.txt, .md or .docx) onto `Debrief.exe`, or double-click it and pick the folder. It writes `RAID log.xlsx` into that folder and opens it.
             Windows may warn about an unrecognized app the first time. Click "More info", then "Run anyway". The app is built from this repository's code by GitHub Actions.
-          files: python/dist/RAID Log Builder.exe
+          files: python/dist/Debrief.exe
           make_latest: true
