@@ -24,6 +24,10 @@ This tool gets you the same result with a model running on your own laptop. The 
 - Exports to Excel (with a summary sheet), CSV, or Markdown for Confluence, Notion, Jira or GitHub
 - Splits long notes into parts so smaller models with short context windows still work
 
+## Windows app for a whole folder of notes
+
+[Download RAID Log Builder.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/RAID.Log.Builder.exe). Start LM Studio's server with a model loaded, then drag a folder of meeting notes onto the app, or double-click it and pick the folder. It writes `RAID log.xlsx` into the folder and opens it. You don't need to install anything, Python included.
+
 ## Batch mode in Python
 
 For a backlog of meetings, `python/raid_batch.py` runs a whole folder of notes through your local model and writes one Excel RAID log, with a sheet for each of the log, a summary and the meetings processed.

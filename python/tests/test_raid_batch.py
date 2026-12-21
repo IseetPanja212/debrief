@@ -126,3 +126,21 @@ class RaidBatch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class App(unittest.TestCase):
+    def test_app_finds_a_server_and_writes_the_log(self):
+        import os
+        import app
+        os.environ["NO_PAUSE"] = os.environ["NO_OPEN"] = "1"
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), FakeModel)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                Path(d, "2026-12-14 sync.txt").write_text("Ana will send the budget by Friday.")
+                servers = [("Dead", "http://127.0.0.1:9/v1"), ("Fake", f"http://127.0.0.1:{srv.server_port}/v1")]
+                self.assertEqual(app.main([d], servers), 0)
+                self.assertTrue(Path(d, "RAID log.xlsx").exists())
+                self.assertEqual(app.main([d], [("Dead", "http://127.0.0.1:9/v1")]), 1)
+        finally:
+            srv.shutdown()

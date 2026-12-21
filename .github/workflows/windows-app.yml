@@ -1,0 +1,47 @@
+name: Windows app
+on:
+  push:
+    branches: [main]
+    paths: ["python/**", ".github/workflows/windows-app.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests on Windows
+        working-directory: python
+        run: |
+          pip install pyinstaller openpyxl
+          python -m unittest discover -s tests -v
+      - name: Build
+        working-directory: python
+        run: pyinstaller --onefile --console --name "RAID Log Builder" app.py
+      - name: Try it on Windows (no model server here, so it should explain how to start one)
+        working-directory: python
+        env:
+          NO_PAUSE: "1"
+          NO_OPEN: "1"
+        run: |
+          New-Item -ItemType Directory notes | Out-Null
+          Set-Content notes\2026-12-14-sync.txt "Ana will send the budget by Friday."
+          $out = & ".\dist\RAID Log Builder.exe" notes | Out-String
+          Write-Output $out
+          if ($out -notmatch "Couldn't find LM Studio") { exit 1 }
+          exit 0
+      - name: Publish the download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-app
+          name: Windows app
+          body: |
+            **RAID Log Builder batch app for Windows.** No install and no Python needed.
+            Start LM Studio's server with a model loaded. Then drag a folder of meeting notes (.txt, .md or .docx) onto `RAID Log Builder.exe`, or double-click it and pick the folder. It writes `RAID log.xlsx` into that folder and opens it.
+            Windows may warn about an unrecognized app the first time. Click "More info", then "Run anyway". The app is built from this repository's code by GitHub Actions.
+          files: python/dist/RAID Log Builder.exe
+          make_latest: true
