@@ -1,4 +1,4 @@
-import { PRESETS, listModels, detect, chat } from './llm.js';
+import { PRESETS, diagnose, findAny, advice, chat } from './llm.js';
 import { TYPES, SEVERITIES, STATUSES, extractRaid, assignIds } from './raid.js';
 import { toCSV, toMarkdown, toXLSX } from './export.js';
 import { SAMPLE, SAMPLE_ITEMS } from './sample.js';
@@ -10,7 +10,7 @@ const store = {
 };
 
 let log = store.get('raid-log-v1', []);
-let settings = store.get('raid-settings-v1', { preset: 'lmstudio', url: PRESETS.lmstudio.url, model: '' });
+let settings = { preset: 'auto', url: PRESETS.lmstudio.url, model: '', ...store.get('raid-settings-v1', {}) };
 let connected = false;
 let filter = '';
 let running = null;
@@ -32,47 +32,46 @@ function setConnected(on, label = '') {
 
 function fillModels(models) {
   const sel = $('model');
+  const before = sel.value;
   sel.replaceChildren(...models.map(m => new Option(m, m)));
-  sel.disabled = !models.length;
-  if (!models.length) sel.append(new Option('No chat models loaded'));
-  if (models.includes(settings.model)) sel.value = settings.model;
+  sel.value = models.includes(settings.model) ? settings.model : models.includes(before) ? before : models[0] || '';
   settings.model = sel.value;
+  $('model-row').hidden = !models.length;
   saveSettings();
 }
 
-async function connect(quiet = false) {
-  settings.url = $('base-url').value.trim();
-  saveSettings();
-  if (!quiet) setMsg($('conn-msg'), 'Connecting...');
+const APP_NAME = { lmstudio: 'LM Studio', ollama: 'Ollama', custom: 'Model server' };
+let checking = false;
+let appName = 'Model';
+
+// Find the model server, or explain exactly what's stopping the connection.
+async function check() {
+  if (checking) return;
+  checking = true;
   try {
-    const models = await listModels(settings.url);
-    fillModels(models);
-    if (!models.length) {
+    let r;
+    if (settings.preset === 'auto') r = await findAny();
+    else r = { ...(await diagnose(settings.preset === 'custom' ? settings.url : PRESETS[settings.preset].url)), key: settings.preset };
+    if (settings.preset === 'auto') $('base-url').value = r.url;
+    settings.url = r.url;
+    showState(r);
+    if (r.state === 'ok') {
+      fillModels(r.models);
+      appName = APP_NAME[r.key] || 'Model';
+      setConnected(true, `${appName}: ${settings.model}`);
+    } else {
+      $('model-row').hidden = true;
       setConnected(false);
-      setMsg($('conn-msg'), 'Connected, but no chat model is loaded. Load one in your app and try again.', 'err');
-      return;
     }
-    setConnected(true, `${$('preset').selectedOptions[0].text}: ${settings.model}`);
-    setMsg($('conn-msg'), `Connected. ${models.length} model${models.length > 1 ? 's' : ''} available.`, 'ok');
-  } catch (e) {
-    setConnected(false);
-    if (!quiet) { setMsg($('conn-msg'), e.message, 'err'); $('setup').open = true; }
-  }
+  } finally { checking = false; }
 }
 
-async function autoFind() {
-  setMsg($('conn-msg'), 'Looking for LM Studio and Ollama on this computer...');
-  const found = await detect();
-  const hit = found.find(f => f.models.length) || found[0];
-  if (!hit) {
-    setMsg($('conn-msg'), "Didn't find either one. Check that the server is running and CORS is on.", 'err');
-    $('setup').open = true;
-    return;
-  }
-  $('preset').value = hit.key;
-  $('base-url').value = hit.url;
-  settings.preset = hit.key;
-  await connect();
+function showState(r) {
+  const a = advice(r.state, r.key, location.origin);
+  const tone = r.state === 'ok' ? 'ok' : r.state === 'down' ? 'bad' : 'fix';
+  $('conn-state').className = `conn ${tone}`;
+  $('conn-title').textContent = a.title;
+  $('conn-body').textContent = a.body;
 }
 
 // ---------- extraction ----------
@@ -223,19 +222,21 @@ const exportRows = () => visible().map(({ sample, check, ...rest }) => rest);
 // ---------- wire up ----------
 function init() {
   $('preset').value = settings.preset;
+  if (!$('preset').value) { settings.preset = 'auto'; $('preset').value = 'auto'; }
   $('base-url').value = settings.url;
   $('meeting-date').value = new Date().toLocaleDateString('en-CA');
 
   $('preset').addEventListener('change', e => {
     settings.preset = e.target.value;
     if (PRESETS[settings.preset]) $('base-url').value = PRESETS[settings.preset].url;
-    $('base-url').focus();
+    saveSettings();
+    check();
   });
-  $('connect').addEventListener('click', () => connect());
-  $('auto').addEventListener('click', autoFind);
+  $('base-url').addEventListener('change', e => { settings.preset = 'custom'; $('preset').value = 'custom'; settings.url = e.target.value.trim(); saveSettings(); check(); });
+  $('connect').addEventListener('click', check);
   $('model').addEventListener('change', e => {
     settings.model = e.target.value; saveSettings();
-    if (connected) setConnected(true, `${$('preset').selectedOptions[0].text}: ${settings.model}`);
+    if (connected) setConnected(true, `${appName}: ${settings.model}`);
   });
   $('extract').addEventListener('click', runExtract);
   $('stop').addEventListener('click', () => running?.abort());
@@ -263,7 +264,9 @@ function init() {
   });
 
   render();
-  connect(true);
+  check();
+  // Keep checking quietly until connected, so flipping a setting in LM Studio is all it takes.
+  setInterval(() => { if (!connected && document.visibilityState === 'visible') check(); }, 4000);
 }
 
 init();

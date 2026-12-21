@@ -33,27 +33,34 @@
   <section class="side">
     <div class="card">
       <h2><span class="step">1</span> Connect your model</h2>
-      <div class="row">
-        <label for="preset">App</label>
-        <select id="preset">
-          <option value="lmstudio">LM Studio</option>
-          <option value="ollama">Ollama</option>
-          <option value="custom">Other (custom address)</option>
-        </select>
+      <div id="conn-state" class="conn wait" role="status" aria-live="polite">
+        <strong id="conn-title">Looking for LM Studio on this computer...</strong>
+        <span id="conn-body"></span>
       </div>
-      <div class="row">
-        <label for="base-url">Address</label>
-        <input id="base-url" spellcheck="false" autocomplete="off">
-      </div>
-      <div class="row">
+      <div class="row" id="model-row" hidden>
         <label for="model">Model</label>
-        <select id="model" disabled><option>Connect first</option></select>
+        <select id="model"></select>
       </div>
       <div class="btns">
-        <button id="connect" class="btn">Connect</button>
-        <button id="auto" class="btn ghost">Find it for me</button>
+        <button id="connect" class="btn ghost">Check again</button>
       </div>
-      <p id="conn-msg" class="msg" aria-live="polite"></p>
+      <p class="fine">This page keeps checking every few seconds, so it connects by itself once LM Studio is ready.</p>
+      <details id="advanced">
+        <summary>Use Ollama or a different address</summary>
+        <div class="row">
+          <label for="preset">App</label>
+          <select id="preset">
+            <option value="auto">Find it automatically</option>
+            <option value="lmstudio">LM Studio</option>
+            <option value="ollama">Ollama</option>
+            <option value="custom">Other (custom address)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="base-url">Address</label>
+          <input id="base-url" spellcheck="false" autocomplete="off">
+        </div>
+      </details>
       <details id="setup">
         <summary>First time? Setup takes two minutes</summary>
         <div class="setup">

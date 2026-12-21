@@ -32,6 +32,9 @@ class Fake(http.server.BaseHTTPRequestHandler):
         content = "<think>let me think</think>" + json.dumps(REPLY)
         self.send({"choices": [{"message": {"role": "assistant", "content": content}}]})
 
+class NoCors(Fake):
+    def cors(self): pass
+
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
@@ -58,10 +61,21 @@ with sync_playwright() as p:
     page.click("#clear")  # leaves sample, restores (empty) log
     assert page.locator("#rows tr").count() == 0
 
-    # now start the fake model server and connect
-    serve(1234, Fake)
+    # nothing running yet: the page says how to start LM Studio
+    page.wait_for_selector("#conn-state.bad")
+    assert "Can't find LM Studio" in page.text_content("#conn-title")
+    # a server that blocks the page: the page says to turn on CORS
+    nocors = serve(1234, NoCors)
     page.click("#connect")
-    page.wait_for_selector("#conn-pill.on")
+    page.wait_for_selector("#conn-state.fix")
+    assert "blocking this page" in page.text_content("#conn-title"), page.text_content("#conn-title")
+    assert "Enable CORS" in page.text_content("#conn-body")
+    page.screenshot(path="/tmp/raid-cors.png")
+    nocors.shutdown(); nocors.server_close()
+    # the real thing: the page connects by itself within a few seconds, no click needed
+    serve(1234, Fake)
+    page.wait_for_selector("#conn-pill.on", timeout=10000)
+    assert "Connected to LM Studio" in page.text_content("#conn-title")
     opts = page.eval_on_selector_all("#model option", "o => o.map(x => x.value)")
     assert opts == ["qwen3-8b"], opts
 
@@ -108,6 +122,6 @@ with sync_playwright() as p:
 import openpyxl
 wb = openpyxl.load_workbook("/tmp/raid-e2e.xlsx")
 assert wb["RAID Log"].max_row == 7
-problems = [x for x in problems if "ERR_CONNECTION_REFUSED" not in x]  # the quiet connect on load, before the fake server starts
+problems = [x for x in problems if not any(k in x for k in ("ERR_CONNECTION_REFUSED", "ERR_FAILED", "blocked by CORS"))]  # expected: the server-off and CORS-off checks
 print("console problems:", problems or "none")
 print("E2E PASSED")

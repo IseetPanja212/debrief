@@ -115,3 +115,10 @@ td textarea { resize: vertical; min-height: 2.4em; color: var(--muted); }
 .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
 .empty p { margin: 4px 0; }
 .foot { font-size: .82rem; color: var(--muted); padding-bottom: 30px; }
+
+.conn { border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: .9rem; display: grid; gap: 2px; border: 1px solid; }
+.conn strong { font-size: .92rem; }
+.conn.wait { background: #f4f6f9; border-color: #dfe4ea; color: var(--muted); }
+.conn.ok { background: var(--decide-bg); border-color: #bfe0cb; color: #1f4f31; }
+.conn.fix { background: #fff7e3; border-color: #ecd9a6; color: #5c4600; }
+.conn.bad { background: var(--risk-bg); border-color: #efc5bb; color: #7a2a1c; }
