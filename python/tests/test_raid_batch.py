@@ -69,7 +69,7 @@ class RaidBatch(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_prompt_matches_web_app(self):
         js = subprocess.run(["node", "-e", "import('./js/raid.js').then(m => console.log(JSON.stringify(m.buildMessages('NOTES', { meetingDate: '2026-12-14', project: 'P' }))))"],
-                            cwd=REPO, check=True, capture_output=True, text=True).stdout
+                            cwd=REPO, check=True, capture_output=True, text=True, encoding="utf-8").stdout
         self.assertEqual(json.loads(js), rb.build_messages("NOTES", "2026-12-14", "P"))
 
     def test_helpers_match_web_app_behavior(self):
