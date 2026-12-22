@@ -66,9 +66,9 @@ class Desktop(unittest.TestCase):
 
     def test_sample_highlights(self):
         st = app.Api().open_sample()
-        m = st["project"]["meetings"][0]
-        self.assertEqual(len(m["items"]), 9)
-        for it in m["items"]:
+        self.assertEqual([len(m["items"]) for m in st["project"]["meetings"]], [5, 9])
+        for it in [i for m in st["project"]["meetings"] for i in m["items"]]:
+            m = next(x for x in st["project"]["meetings"] if it in x["items"])
             a, b = it["span"]
             self.assertTrue(m["notes"][a:b].lower().startswith(it["quote"].lower()[:12]))
 

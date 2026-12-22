@@ -129,13 +129,19 @@ def project_view(s: dict) -> dict | None:
 
 
 def add_sample(s: dict) -> dict:
+    """The sample project: a kick-off meeting, then the weekly sync from the web demo."""
     sm = json.loads((HERE / "sample.json").read_text(encoding="utf-8"))
+    ear = json.loads((HERE / "ui" / "sample-earlier.json").read_text(encoding="utf-8"))
     name = sm["project"] + " (sample)"
     s["projects"] = [p for p in s["projects"] if p["name"] != name]
-    items = [dict(it, status="Open", source=sm["source"]) for it in sm["items"]]
+    first = rb.assign_ids([dict(it, source="Kick-off notes") for it in ear["items"]], [])
+    items = rb.assign_ids([dict(it, status="Open", source=sm["source"]) for it in sm["items"]], first)
+    kickoff = {"id": "sample0", "name": ear["name"], "date": ear["date"], "notes": ear["notes"], "items": first,
+               "model": "sample", "seconds": 0}
     meeting = {"id": "sample", "name": "Weekly sync", "date": sm["meetingDate"], "notes": sm["notes"], "items": items,
                "model": "sample", "seconds": 0}
-    s["projects"].insert(0, {"name": name, "meetings": [decorate(meeting)]})
+    s["projects"].insert(0, {"name": name, "meetings": [decorate(kickoff), decorate(meeting)],
+                             "emails": {"Priya": "priya@example.org", "Marcus": "marcus@example.org"}})
     s["current"] = 0
     return s
 
@@ -162,3 +168,29 @@ def system_theme() -> str:
             return "light" if winreg.QueryValueEx(k, "AppsUseLightTheme")[0] else "dark"
     except OSError:
         return "dark"
+
+
+def copy_text(text: str) -> bool:
+    """Puts text on the Windows clipboard."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+    k32, u32 = ctypes.windll.kernel32, ctypes.windll.user32
+    k32.GlobalAlloc.restype = wintypes.HGLOBAL
+    k32.GlobalLock.restype = ctypes.c_void_p
+    k32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    u32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    data = text.encode("utf-16-le") + b"\0\0"
+    if not u32.OpenClipboard(None):
+        return False
+    try:
+        u32.EmptyClipboard()
+        h = k32.GlobalAlloc(0x0002, len(data))
+        p = k32.GlobalLock(h)
+        ctypes.memmove(p, data, len(data))
+        k32.GlobalUnlock(h)
+        u32.SetClipboardData(13, h)
+        return True
+    finally:
+        u32.CloseClipboard()

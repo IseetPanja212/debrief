@@ -6,11 +6,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const LANES = [['r', 'Risk', 'Risks'], ['a', 'Assumption', 'Assumptions'], ['i', 'Issue', 'Issues'], ['d', 'Decision', 'Decisions'], ['c', 'Action', 'Actions']];
-const S = { st: null, meeting: null, scope: 'meeting', open: null, pref: 'system', system: 'night', model: null, animate: false };
+const S = { tab: 'notes', follow: null, st: null, meeting: null, scope: 'meeting', open: null, pref: 'system', system: 'night', model: null, animate: false };
 
 // ---------- browser stand-in for the Python side
 const mock = (() => {
-  let store = { projects: [], current: 0, theme: 'system' };
+  let store = { projects: [], current: 0, theme: 'system' }, demo = null;
   const sample = () => fetch('sample.json').then((r) => r.json());
   const lane = { Risk: 'r', Assumption: 'a', Issue: 'i', Decision: 'd', Action: 'c' };
   const deco = (m) => { m.items.forEach((it) => { it.lane = lane[it.type]; const i = m.notes.toLowerCase().indexOf(it.quote.toLowerCase()); it.span = i >= 0 ? [i, i + it.quote.length] : null; it.check = it.span ? 'found' : 'missing'; }); return m; };
@@ -21,13 +21,29 @@ const mock = (() => {
     async set_model() { return true; },
     async new_project(name) { store.projects.unshift({ name, meetings: [] }); store.current = 0; return state(); },
     async select_project(i) { store.current = i; return state(); },
-    async open_sample() { const s = await sample(); store.projects.unshift({ name: s.project + ' (sample)', meetings: [deco({ id: 'sample', name: 'Weekly sync', date: s.meetingDate, notes: s.notes, items: s.items.map((x) => ({ ...x, status: 'Open' })), model: 'sample' })] }); store.current = 0; return state(); },
+    async open_sample() { const d = await fetch('demo.json').then((r) => r.json()); demo = d; store.projects.unshift(JSON.parse(JSON.stringify(d.project))); store.current = 0; return state(); },
     async build(name, date, notes) { const s = await sample(); await new Promise((r) => setTimeout(r, 1500)); const m = deco({ id: Math.random().toString(16).slice(2, 10), name, date, notes, items: s.items.map((x) => ({ ...x, status: 'Open' })), model: 'qwen3-14b-instruct' }); store.projects[store.current].meetings.push(m); return { meeting: m, state: state() }; },
     async update_item(mid, id, f) { const it = store.projects[store.current].meetings.find((m) => m.id === mid).items.find((x) => x.id === id); Object.assign(it, f); return true; },
     async delete_item(mid, id) { const m = store.projects[store.current].meetings.find((x) => x.id === mid); m.items = m.items.filter((x) => x.id !== id); return true; },
     async export_excel() { return { path: 'Debrief\\Donor CRM migration RAID log.xlsx' }; },
     async set_theme(t) { store.theme = t; return true; },
     async reveal() { return true; },
+    async follow(mid) {
+      const p = store.projects[store.current], m = p.meetings.find((x) => x.id === mid);
+      const def = { High: [4, 4], Medium: [3, 3], Low: [2, 2] };
+      const heat = p.meetings.flatMap((x) => x.items).filter((it) => it.type === 'Risk' && !['Done', 'Closed'].includes(it.status)).map((it) => {
+        const d = def[it.severity] || [3, 3], lk = +it.likelihood || d[0], im = +it.impact || d[1], n = lk * im;
+        return { id: it.id, title: it.title, likelihood: lk, impact: im, rating: n >= 15 ? 'High' : n >= 8 ? 'Medium' : 'Low' };
+      });
+      if (demo && m === p.meetings[p.meetings.length - 1] && p.name === demo.project.name) return { ...demo.follow, heat };
+      return { changes: { new: m.items, closed: [], open: [], overdue: [], first: true }, agenda: 'Agenda', status: 'Status', owners: [], heat: [] };
+    },
+    async recap(mid, owner) { return (demo && demo.recap[owner || '']) || { to: '', subject: 'Follow-ups', body: '' }; },
+    async save_email(n, e) { (store.projects[store.current].emails ||= {})[n] = e; return true; },
+    async send_email() { return { cut: false }; },
+    async copy(t) { try { await navigator.clipboard.writeText(t); } catch (e) { /* preview only */ } return true; },
+    async export_to(kind) { return { path: `Documents\\Debrief\\Donor CRM migration ${kind}` }; },
+    async open_file() { return true; },
   };
 })();
 const api = () => (window.pywebview && window.pywebview.api) || mock;
@@ -75,7 +91,7 @@ function updateBuild() { $('e-build').disabled = !S.model; $('e-hint').textConte
 // ---------- views
 function setState(st) { S.st = st; renderSide(); }
 const project = () => S.st && S.st.project;
-function view(which) { $('wire').innerHTML = ''; for (const id of ['notes', 'editor', 'busy', 'start']) $(id).hidden = id !== which && !(which === 'busy' && id === 'editor'); }
+function view(which) { $('wire').innerHTML = ''; $('tabs').hidden = !['notes', 'follow'].includes(which); for (const id of ['notes', 'follow', 'editor', 'busy', 'start']) $(id).hidden = id !== which && !(which === 'busy' && id === 'editor'); }
 
 function renderSide() {
   const p = project();
@@ -102,7 +118,7 @@ function openMeeting(m, animate) {
   $('title').textContent = project().name;
   const found = m.items.filter((i) => i.span).length;
   $('sub').textContent = `${m.name}, ${fmt(m.date)}. ${m.items.length} items${m.model && m.model !== 'sample' ? `, read by ${m.model}` : m.model === 'sample' ? ', sample notes' : ''}.${found < m.items.length ? ` ${m.items.length - found} not found word for word in the notes.` : ''}`;
-  renderNotes(); view('notes'); renderSide(); renderBoard();
+  renderNotes(); setTab('notes'); renderSide(); renderBoard();
   if (S.animate) sweep();
 }
 
@@ -234,6 +250,96 @@ $('export').onclick = async () => {
   const r = await api().export_excel();
   if (r.error) toast(r.error); else toast(`Saved ${r.path.split(/[\\/]/).pop()} in Documents\\Debrief`, { label: 'Show in folder', run: () => api().reveal(r.path) });
 };
+
+
+// ---------- follow through: what you do once the log exists
+const TRACKERS = [
+  ['jira', 'Jira', 'CSV for Jira\'s import wizard. When it asks for the date format, use yyyy-MM-dd.'],
+  ['asana', 'Asana', 'CSV in Asana\'s column order. Items are assigned when the owner has an email saved below.'],
+  ['smartsheet', 'Smartsheet', 'Excel file. In Smartsheet, choose Import, then Microsoft Excel.'],
+  ['planner', 'Microsoft Planner', 'Planner has no import button, so this is an Excel table set up for a Power Automate flow that creates the tasks.'],
+  ['calendar', 'Calendar', 'Every open due date as an all-day reminder. Open the file to add them to Outlook or Google Calendar.'],
+];
+function setTab(v) {
+  S.tab = v;
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  view(v);
+  if (v === 'follow') renderFollow();
+}
+document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.v)));
+
+async function copyText(t, what) { await api().copy(t); toast(`Copied the ${what}`); }
+const list = (rows, empty) => rows.length ? `<ul>${rows.map((i) => `<li><b>${esc(i.id)}</b> ${esc(i.title)}${i.owner ? ` <span>${esc(i.owner)}</span>` : ''}</li>`).join('')}</ul>` : `<p class="none">${empty}</p>`;
+
+async function renderFollow() {
+  const m = S.meeting; if (!m) return;
+  const f = await api().follow(m.id); S.follow = f;
+  const c = f.changes;
+  const cells = [];
+  for (let lk = 5; lk >= 1; lk--) for (let im = 1; im <= 5; im++) {
+    const here = f.heat.filter((r) => r.likelihood === lk && r.impact === im), n = lk * im;
+    cells.push(`<div class="cell ${n >= 15 ? 'hot' : n >= 8 ? 'warm' : 'cool'}">${here.map((r) => `<button class="chip" data-k="${esc(r.id)}" title="${esc(r.title)}">${esc(r.id)}</button>`).join('')}</div>`);
+  }
+  const risks = project().meetings.flatMap((x) => x.items.map((it) => ({ it, m: x }))).filter(({ it }) => it.type === 'Risk' && !['Done', 'Closed'].includes(it.status));
+  const pick = (it, f2, v) => `<select data-f="${f2}" data-k="${esc(it.id)}">${[1, 2, 3, 4, 5].map((n) => `<option${n === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+  $('follow').innerHTML = `
+  <section class="fs"><h3>Send the follow-ups</h3>
+    <p class="lead">One email per person with only their items, or a recap for everyone. It opens in your email app, so you can read it before you send it.</p>
+    <div class="people">${f.owners.map((o) => `<div class="person"><span class="nm">${esc(o.name)}</span><span class="ct">${o.count === 1 ? '1 item' : `${o.count} items`}</span>
+      <input type="email" data-n="${esc(o.name)}" value="${esc(o.email)}" placeholder="Email address" aria-label="${esc(o.name)}'s email"><button class="btn" data-o="${esc(o.name)}">Write email</button></div>`).join('') || '<p class="none">No one owns an open item from this meeting.</p>'}
+    </div>
+    <div class="acts2"><button class="btn" data-o="">Write a recap for everyone</button></div>
+    <div class="compose" id="compose" hidden>
+      <label>To<input id="c-to"></label><label>Subject<input id="c-subj"></label><label class="g">Message<textarea id="c-body"></textarea></label>
+      <div class="erow"><span class="hint">Nothing is sent until you press Send in your email app.</span><button class="btn" id="c-copy">Copy text</button><button class="btn pri" id="c-open">Open in email app</button></div>
+    </div>
+  </section>
+  <section class="fs"><h3>Put it where your team tracks work</h3>
+    <div class="trackers">${TRACKERS.map(([k, n, h]) => `<div class="tr"><b>${n}</b><span>${h}</span><button class="btn" data-x="${k}">Save file</button></div>`).join('')}</div>
+  </section>
+  <section class="fs"><h3>Since the last meeting</h3>
+    ${c.first ? '<p class="lead">This is the first meeting in the project. Next time, this shows what\'s new, what got closed and what\'s overdue.</p>' : ''}
+    <div class="diff">
+      <div><h4>New <span>${c.new.length}</span></h4>${list(c.new, 'Nothing new.')}</div>
+      ${c.first ? '' : `<div><h4>Closed <span>${c.closed.length}</span></h4>${list(c.closed, 'Nothing closed yet.')}</div>
+      <div><h4>Still open <span>${c.open.length}</span></h4>${list(c.open, 'Nothing carried over.')}</div>`}
+      <div class="od"><h4>Overdue <span>${c.overdue.length}</span></h4>${list(c.overdue, 'Nothing overdue.')}</div>
+    </div>
+    <div class="txt"><div class="th"><h4>Next meeting's agenda</h4><button class="btn" id="cp-agenda">Copy agenda</button></div><pre>${esc(f.agenda)}</pre></div>
+  </section>
+  <section class="fs"><h3>Risks</h3>
+    <p class="lead">Rate how likely each open risk is and how bad it would be, from 1 to 5. Until you rate one, its severity sets a starting point.</p>
+    <div class="riskgrid">
+      <div class="heat"><span class="ax y">Likelihood</span><div class="cells">${cells.join('')}</div><span class="ax x">Impact</span></div>
+      <div class="rlist">${risks.map(({ it, m: rm }) => { const r = f.heat.find((h) => h.id === it.id) || { likelihood: 3, impact: 3, rating: 'Medium' }; return `<div class="rr" data-k="${esc(it.id)}"><span class="id">${esc(it.id)}</span><span class="t">${esc(it.title)}</span>
+        <label>Likelihood ${pick(it, 'likelihood', r.likelihood)}</label><label>Impact ${pick(it, 'impact', r.impact)}</label><span class="rt ${r.rating.toLowerCase()}">${r.rating}</span></div>`; }).join('') || '<p class="none">No open risks.</p>'}</div>
+    </div>
+    <div class="txt"><div class="th"><h4>Status summary</h4><button class="btn" id="cp-status">Copy summary</button></div><p class="sum">${esc(f.status)}</p></div>
+  </section>`;
+  const F = $('follow');
+  F.querySelectorAll('.person input').forEach((el) => (el.onchange = () => api().save_email(el.dataset.n, el.value)));
+  F.querySelectorAll('[data-o]').forEach((b) => (b.onclick = async () => {
+    const r = await api().recap(m.id, b.dataset.o);
+    $('compose').hidden = false; $('c-to').value = r.to; $('c-subj').value = r.subject; $('c-body').value = r.body;
+    $('compose').scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }));
+  $('c-copy').onclick = () => copyText($('c-body').value, 'email');
+  $('c-open').onclick = async () => { const r = await api().send_email($('c-to').value, $('c-subj').value, $('c-body').value); toast(r.cut ? 'Opened a new email. The message was too long for a link, so paste it from your clipboard.' : 'Opened a new email in your email app.'); };
+  F.querySelectorAll('[data-x]').forEach((b) => (b.onclick = async () => {
+    const r = await api().export_to(b.dataset.x);
+    if (r.error) toast(r.error); else toast(`Saved ${r.path.split(/[\\/]/).pop()}`, b.dataset.x === 'calendar' ? { label: 'Open', run: () => api().open_file(r.path) } : { label: 'Show in folder', run: () => api().reveal(r.path) });
+  }));
+  $('cp-agenda').onclick = () => copyText(f.agenda, 'agenda');
+  $('cp-status').onclick = () => copyText(f.status, 'summary');
+  F.querySelectorAll('.rr select').forEach((el) => (el.onchange = async () => {
+    const it = project().meetings.flatMap((x) => x.items.map((i) => ({ i, x }))).find(({ i }) => i.id === el.dataset.k);
+    const row = el.closest('.rr'), lk = row.querySelector('[data-f=likelihood]').value, im = row.querySelector('[data-f=impact]').value;
+    Object.assign(it.i, { likelihood: lk, impact: im });
+    await api().update_item(it.x.id, it.i.id, { likelihood: lk, impact: im });
+    const y = F.scrollTop; await renderFollow(); F.scrollTop = y;
+  }));
+  F.querySelectorAll('.chip').forEach((b) => (b.onclick = () => { const r = F.querySelector(`.rr[data-k="${CSS.escape(b.dataset.k)}"]`); r?.classList.add('flash'); setTimeout(() => r?.classList.remove('flash'), 900); }));
+}
 
 // ---------- start
 async function start() {

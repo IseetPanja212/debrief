@@ -28,11 +28,13 @@
   </nav>
 
   <section class="sheet" id="sheet">
-    <div class="sh"><div><h1 id="title">Debrief</h1><p id="sub"></p></div>
+    <div class="sh"><div><h1 id="title">Debrief</h1><p id="sub"></p><div class="tabs" id="tabs" role="group" aria-label="Show" hidden><button data-v="notes" aria-pressed="true">Notes</button><button data-v="follow" aria-pressed="false">Follow through</button></div></div>
       <div class="acts"><button class="btn" id="export" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11l4 6M13 11l-4 6"/></svg>Save Excel</button>
       <button class="btn pri" id="add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add meeting notes</button></div></div>
 
     <div class="notes" id="notes" hidden></div>
+
+    <div class="follow" id="follow" hidden></div>
 
     <form class="editor" id="editor" hidden>
       <div class="two"><label>Meeting<input id="e-name" placeholder="Weekly sync" required></label><label>Date<input id="e-date" type="date" required></label></div>

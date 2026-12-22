@@ -30,6 +30,13 @@ This tool gets you the same result with a model running on your own laptop. The 
 
 [Download Debrief.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/Debrief.exe). Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
 
+Once the log exists, the **Follow through** tab covers what you'd do next:
+
+- **Send the follow-ups.** Debrief drafts one email per person with only their items, or a recap for everyone, and opens it in your email app so you can read it before sending.
+- **Put it where your team tracks work.** Files laid out for Jira's and Asana's CSV importers, an Excel file for Smartsheet, an Excel table for a Power Automate flow into Microsoft Planner (Planner has no import button of its own), and a calendar file of due dates.
+- **See what changed since the last meeting:** new items, items closed, items still open and overdue actions, plus a draft agenda for the next meeting built from what's still open.
+- **Score the risks** by likelihood and impact on a 5 by 5 grid, and copy a short status summary for your weekly report.
+
 You don't need to install anything, Python included. Your projects stay on your computer.
 
 ## Batch mode in Python

@@ -28,3 +28,7 @@ jobs:
           node -e "import('./js/sample.js').then(m=>{require('fs').writeFileSync('desktop/sample.json',JSON.stringify({...m.SAMPLE,items:m.SAMPLE_ITEMS},null,1))})"
           cp desktop/sample.json desktop/ui/sample.json
           git diff --exit-code desktop/sample.json desktop/ui/sample.json
+      - name: Desktop preview data matches the engine
+        run: |
+          python desktop/make_demo.py
+          git diff --exit-code desktop/ui/demo.json

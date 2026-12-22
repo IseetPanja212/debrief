@@ -1,0 +1,12 @@
+{
+ "name": "Kick-off",
+ "date": "2026-12-07",
+ "notes": "Kick-off for the donor CRM move\nAttendees: Priya (PM), Marcus (data), Dana (fundraising), Leo (IT)\n\nPriya confirmed the board approved the budget for the new CRM.\nWe agreed to migrate in two waves, active donors first and lapsed donors after.\nMarcus will export the 2019 to 2023 donor records for a test import by 11 December.\nPriya will book training rooms for the January sessions by 10 December.\nDana raised that the volunteer team may not have time for training before the holidays.\nLeo assumes the new CRM can use our existing single sign-on.",
+ "items": [
+  {"type": "Decision", "title": "Migrate in two waves, active donors first", "detail": "Active donors move in the first wave and lapsed donors in the second.", "owner": "", "due": "", "severity": "", "quote": "We agreed to migrate in two waves, active donors first and lapsed donors after", "status": "Open"},
+  {"type": "Action", "title": "Export 2019 to 2023 donor records for a test import", "detail": "Marcus exports the records so the test import can run.", "owner": "Marcus", "due": "2026-12-11", "severity": "", "quote": "Marcus will export the 2019 to 2023 donor records for a test import by 11 December", "status": "Done"},
+  {"type": "Action", "title": "Book training rooms for January", "detail": "Rooms for the January training sessions.", "owner": "Priya", "due": "2026-12-10", "severity": "", "quote": "Priya will book training rooms for the January sessions by 10 December", "status": "Open"},
+  {"type": "Risk", "title": "Volunteers may not have time for training before the holidays", "detail": "Training could slip into January if volunteers can't attend in December.", "owner": "Dana", "due": "", "severity": "Medium", "quote": "the volunteer team may not have time for training before the holidays", "status": "Open"},
+  {"type": "Assumption", "title": "New CRM works with existing single sign-on", "detail": "Not yet checked with the vendor.", "owner": "Leo", "due": "", "severity": "", "quote": "the new CRM can use our existing single sign-on", "status": "Open"}
+ ]
+}

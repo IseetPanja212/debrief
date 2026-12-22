@@ -13,6 +13,7 @@ import traceback
 import urllib.error
 
 import core
+import follow
 
 UI = core.HERE / "ui" / "index.html"
 
@@ -98,7 +99,7 @@ class Api:
 
     def update_item(self, mid: str, iid: str, fields: dict) -> bool:
         _, it = self._item(mid, iid)
-        for k in ("owner", "due", "severity", "status", "title", "detail"):
+        for k in ("owner", "due", "severity", "status", "title", "detail", "likelihood", "impact"):
             if k in fields:
                 it[k] = str(fields[k])[:500]
         self._save()
@@ -116,6 +117,48 @@ class Api:
         except PermissionError:
             return {"error": "Windows wouldn't let Debrief save the report. Close it in Excel and try again."}
 
+    # ---------- after the log: follow-ups, exports, changes, risk scores
+    def _meeting(self, mid: str) -> dict:
+        return next(m for m in self._project()["meetings"] if m["id"] == mid)
+
+    def follow(self, mid: str) -> dict:
+        p, m = self._project(), self._meeting(mid)
+        return {"changes": follow.changes(p, m), "agenda": follow.agenda(p, m), "status": follow.status(p, m),
+                "owners": follow.owners(p, m), "heat": follow.heat(p)}
+
+    def recap(self, mid: str, owner: str = "") -> dict:
+        return follow.recap(self._project(), self._meeting(mid), owner or None)
+
+    def save_email(self, name: str, email: str) -> bool:
+        self._project().setdefault("emails", {})[name] = email.strip()[:200]
+        self._save()
+        return True
+
+    def send_email(self, to: str, subject: str, body: str) -> dict:
+        """Opens a new message in the default email app. The text also goes on the clipboard, since some apps cut long links."""
+        core.copy_text(body)
+        url = follow.mailto(to, subject, body)
+        cut = len(url) > 1900
+        if cut:
+            url = follow.mailto(to, subject, "The full message is on your clipboard. Paste it here.")
+        if sys.platform == "win32":
+            os.startfile(url)  # noqa: S606
+        return {"cut": cut}
+
+    def copy(self, text: str) -> bool:
+        return core.copy_text(text)
+
+    def export_to(self, kind: str) -> dict:
+        try:
+            return {"path": str(follow.EXPORTS[kind](self._project(), core.export_dir()))}
+        except PermissionError:
+            return {"error": "Windows wouldn't let Debrief save the file. Close it in the other app and try again."}
+
+    def open_file(self, path: str) -> bool:
+        if sys.platform == "win32":
+            os.startfile(os.path.normpath(path))  # noqa: S606
+        return True
+
     def set_theme(self, theme: str) -> bool:
         self.s["theme"] = theme
         self._save()
@@ -131,7 +174,7 @@ def self_test() -> int:
     """Windows build check: the sample project through the same calls the window makes, without a model."""
     api = Api()
     st = api.open_sample()
-    items = st["project"]["meetings"][0]["items"]
+    items = st["project"]["meetings"][-1]["items"]
     ok = len(items) == 9 and all(i["span"] for i in items)
     out = api.export_excel()
     log(f"Debrief self-test: items={len(items)} highlighted={sum(bool(i['span']) for i in items)} excel={out.get('path') or out.get('error')}")
