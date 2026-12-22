@@ -2,7 +2,7 @@ name: Windows app
 on:
   push:
     branches: [main]
-    paths: ["python/**", ".github/workflows/windows-app.yml"]
+    paths: ["python/**", "desktop/**", ".github/workflows/windows-app.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,29 +19,41 @@ jobs:
         run: |
           pip install pyinstaller openpyxl
           python -m unittest discover -s tests -v
-      - name: Build
-        working-directory: python
-        run: pyinstaller --onefile --console --name "Debrief" app.py
-      - name: Try it on Windows (no model server here, so it should explain how to start one)
-        working-directory: python
-        env:
-          NO_PAUSE: "1"
-          NO_OPEN: "1"
+          cd ..\desktop
+          python -m unittest discover -s tests -v
+      - name: Build the app
+        working-directory: desktop
         run: |
-          New-Item -ItemType Directory notes | Out-Null
-          Set-Content notes\2026-12-14-sync.txt "Ana will send the budget by Friday."
-          $out = & ".\dist\Debrief.exe" notes | Out-String
-          Write-Output $out
-          if ($out -notmatch "Couldn't find LM Studio") { exit 1 }
-          exit 0
+          pip install pywebview
+          pyinstaller --noconfirm --onefile --windowed --name "Debrief" --icon assets\icon.ico `
+            --paths ..\python --add-data "ui;ui" --add-data "sample.json;." app.py
+      - name: Check the engine with the sample project
+        working-directory: desktop
+        env:
+          DEBRIEF_LOG: ${{ runner.temp }}\self-test.txt
+          APPDATA: ${{ runner.temp }}\appdata
+          DEBRIEF_EXPORTS: ${{ runner.temp }}\exports
+        run: |
+          $p = Start-Process -FilePath ".\dist\Debrief.exe" -ArgumentList "--self-test" -Wait -PassThru
+          Get-Content $env:DEBRIEF_LOG
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Open the real window and load the sample
+        working-directory: desktop
+        env:
+          DEBRIEF_LOG: ${{ runner.temp }}\smoke-test.txt
+          APPDATA: ${{ runner.temp }}\appdata2
+        run: |
+          $p = Start-Process -FilePath ".\dist\Debrief.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          if (Test-Path $env:DEBRIEF_LOG) { Get-Content $env:DEBRIEF_LOG }
+          if ($p.ExitCode -ne 0) { Write-Host "Window test exit code $($p.ExitCode)"; exit 1 }
       - name: Publish the download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: windows-app
           name: Windows app
           body: |
-            **Debrief batch app for Windows.** No install and no Python needed.
-            Start LM Studio's server with a model loaded. Then drag a folder of meeting notes (.txt, .md or .docx) onto `Debrief.exe`, or double-click it and pick the folder. It writes `RAID log.xlsx` into that folder and opens it.
+            **Debrief for Windows.** No install and no Python needed.
+            Start LM Studio's server (or Ollama) with a model loaded, then open `Debrief.exe`. Paste meeting notes and it marks every risk, assumption, issue, decision and action, each linked to the sentence it came from. Your projects are kept on this computer, and Excel exports go to Documents\Debrief. Click "Or open the sample project" to see it work without a model.
             Windows may warn about an unrecognized app the first time. Click "More info", then "Run anyway". The app is built from this repository's code by GitHub Actions.
-          files: python/dist/Debrief.exe
+          files: desktop/dist/Debrief.exe
           make_latest: true

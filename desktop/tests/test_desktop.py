@@ -1,0 +1,113 @@
+"""Debrief window engine: building a log through a fake local model, highlights, edits and export."""
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+os.environ["APPDATA"] = tempfile.mkdtemp()
+os.environ["DEBRIEF_EXPORTS"] = tempfile.mkdtemp()
+
+import core  # noqa: E402
+import app  # noqa: E402
+
+NOTES = """Steering group
+Budget review: Sam said the cloud bill is running 20% over plan.
+If nothing changes we will run out of hosting budget by March.
+We decided to move the test servers to the cheaper tier.
+Sam will send the new forecast on Friday."""
+
+REPLY = {"items": [
+    {"type": "Risk", "title": "Hosting budget runs out by March", "detail": "", "owner": "", "due": "", "severity": "High",
+     "quote": "we will run out of hosting budget by March"},
+    {"type": "Decision", "title": "Move test servers to cheaper tier", "detail": "", "owner": "", "due": "", "severity": "",
+     "quote": "We decided to move the test servers to the cheaper tier"},
+    {"type": "Action", "title": "Send new forecast", "detail": "", "owner": "Sam", "due": "", "severity": "",
+     "quote": "Sam will send the new forecast on Friday"},
+    {"type": "Issue", "title": "Made up item", "detail": "", "owner": "", "due": "", "severity": "Low",
+     "quote": "the auditors rejected the invoices"},
+]}
+
+
+class Fake(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, obj):
+        b = json.dumps(obj).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        self._send({"data": [{"id": "test-model"}]})
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self._send({"choices": [{"message": {"content": json.dumps(REPLY)}}]})
+
+
+class Desktop(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.srv.server_port}/v1"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def test_sample_highlights(self):
+        st = app.Api().open_sample()
+        m = st["project"]["meetings"][0]
+        self.assertEqual(len(m["items"]), 9)
+        for it in m["items"]:
+            a, b = it["span"]
+            self.assertTrue(m["notes"][a:b].lower().startswith(it["quote"].lower()[:12]))
+
+    def test_build_and_edit(self):
+        api = app.Api()
+        api.new_project("Cloud move")
+        r = api.build("Steering group", "2026-12-21", NOTES, self.url, "test-model")
+        self.assertNotIn("error", r)
+        items = {i["type"]: i for i in r["meeting"]["items"]}
+        self.assertEqual(items["Risk"]["id"], "R-001")
+        self.assertIsNotNone(items["Risk"]["span"])
+        self.assertEqual(items["Issue"]["check"], "missing")
+        self.assertIsNone(items["Issue"]["span"])
+        # a second meeting keeps numbering going
+        r2 = api.build("Steering group 2", "2026-12-28", NOTES, self.url, "test-model")
+        self.assertEqual({i["type"]: i for i in r2["meeting"]["items"]}["Risk"]["id"], "R-002")
+        mid = r["meeting"]["id"]
+        self.assertTrue(api.update_item(mid, "AC-001", {"status": "Done", "owner": "Sam K"}))
+        self.assertTrue(api.delete_item(mid, "I-001"))
+        again = app.Api()  # reload from disk
+        m = next(x for x in again.get_state()["project"]["meetings"] if x["id"] == mid)
+        self.assertEqual(next(i for i in m["items"] if i["id"] == "AC-001")["owner"], "Sam K")
+        self.assertFalse(any(i["id"] == "I-001" for i in m["items"]))
+        out = again.export_excel()
+        self.assertTrue(Path(out["path"]).exists())
+
+    def test_model_down(self):
+        api = app.Api()
+        api.new_project("Offline")
+        r = api.build("x", "2026-12-21", NOTES, "http://127.0.0.1:9/v1", "none")
+        self.assertIn("error", r)
+        servers = core.detect([("Fake", self.url), ("Nothing", "http://127.0.0.1:9/v1")])
+        self.assertEqual([s["up"] for s in servers], [True, False])
+
+    def test_not_local(self):
+        api = app.Api()
+        api.new_project("Remote")
+        self.assertIn("error", api.build("x", "2026-12-21", NOTES, "http://example.com/v1", "m"))
+
+
+if __name__ == "__main__":
+    unittest.main()

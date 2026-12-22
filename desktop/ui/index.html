@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debrief</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="night">
+<div class="app" id="app">
+  <nav class="side">
+    <div class="brand"><span class="pens"><i style="background:var(--r)"></i><i style="background:var(--a)"></i><i style="background:var(--i)"></i><i style="background:var(--d)"></i><i style="background:var(--c)"></i></span>Debrief</div>
+    <div class="grp">Meetings</div>
+    <div id="meetings"></div>
+    <a id="new-meeting"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add meeting notes</a>
+    <div class="grp">Projects</div>
+    <div id="projects"></div>
+    <a id="new-project"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New project</a>
+    <div class="foot">
+      <div class="model" id="model">
+        <span class="lamp" id="lamp"></span>
+        <div class="mi"><b id="m-name">Looking for a model</b><select id="m-pick" aria-label="Model" hidden></select><span id="m-note"></span></div>
+      </div>
+      <button class="link" id="m-check">Check again</button>
+      <div class="themes" role="group" aria-label="Look"><button data-t="system">Auto</button><button data-t="night">Night</button><button data-t="day">Day</button></div>
+    </div>
+  </nav>
+
+  <section class="sheet" id="sheet">
+    <div class="sh"><div><h1 id="title">Debrief</h1><p id="sub"></p></div>
+      <div class="acts"><button class="btn" id="export" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11l4 6M13 11l-4 6"/></svg>Save Excel</button>
+      <button class="btn pri" id="add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add meeting notes</button></div></div>
+
+    <div class="notes" id="notes" hidden></div>
+
+    <form class="editor" id="editor" hidden>
+      <div class="two"><label>Meeting<input id="e-name" placeholder="Weekly sync" required></label><label>Date<input id="e-date" type="date" required></label></div>
+      <label class="grow">Notes<textarea id="e-notes" placeholder="Paste raw notes, a transcript or bullet points. Debrief marks every risk, assumption, issue, decision and action it finds, and shows you the sentence each one came from." required></textarea></label>
+      <div class="erow"><span class="hint" id="e-hint"></span><button type="button" class="btn" id="e-cancel">Cancel</button><button class="btn pri" id="e-build">Build RAID log</button></div>
+    </form>
+
+    <div class="busy" id="busy" hidden><div class="pen"><i></i></div><b id="busy-t">Reading your notes</b><span id="busy-s"></span></div>
+
+    <div class="start" id="start" hidden>
+      <h2>Turn meeting notes into a RAID log</h2>
+      <p>Start a project, paste your notes, and your local AI model marks every risk, assumption, issue, decision and action. Each one links back to the sentence it came from, so you can check it.</p>
+      <form id="p-form" class="pf"><input id="p-name" placeholder="Project name, like Donor CRM migration" required><button class="btn pri">Start project</button></form>
+      <button class="link" id="sample">Or open the sample project</button>
+    </div>
+  </section>
+
+  <aside class="board" id="board">
+    <div class="bh"><h2 id="found">No items yet</h2>
+      <div class="scope" id="scope" role="group" aria-label="Show"><button data-s="meeting" aria-pressed="true">This meeting</button><button data-s="project" aria-pressed="false">Whole project</button></div></div>
+    <div id="lanes"></div>
+  </aside>
+  <svg class="wire" id="wire"></svg>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
