@@ -168,7 +168,8 @@ def smoke_test() -> int:
     api.window = webview.create_window("Debrief", url=str(UI), js_api=api, width=1360, height=860)
     log("smoke: window created")
     threading.Timer(90, lambda: (log("smoke: gave up after 90 seconds"), os._exit(3))).start()
-    webview.start(run, api.window, gui="edgechromium" if sys.platform == "win32" else None)
+    import tempfile
+    webview.start(run, api.window, gui="edgechromium" if sys.platform == "win32" else None, private_mode=True, storage_path=tempfile.mkdtemp())
     return result["code"]
 
 
