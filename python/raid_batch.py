@@ -68,10 +68,27 @@ def build_messages(notes: str, meeting_date: str = "", project: str = "") -> lis
 
 
 # ---------- reading files ----------
+MOST_UNPACKED = 150 * 1024 * 1024  # a small file can be built to unpack into gigabytes and use up all the memory
+
+
+class TooBig(ValueError):
+    pass
+
+
+def unpack(z: zipfile.ZipFile, names: list[str]) -> list[bytes]:
+    """The named parts of a Word or Excel file, refused if they're absurdly large or carry their own text shortcuts (DTDs)."""
+    if sum(z.getinfo(n).file_size for n in names) > MOST_UNPACKED:
+        raise TooBig("That file is too big once it's unpacked. Split it, or paste the part you need.")
+    out = [z.read(n) for n in names]
+    if any(re.search(rb"<\0?!\0?D\0?O\0?C\0?T\0?Y\0?P\0?E", x) for x in out):  # Word and Excel never write one
+        raise zipfile.BadZipFile("unexpected DOCTYPE")
+    return out
+
+
 def read_notes(path: Path) -> str:
     if path.suffix.lower() == ".docx":
         with zipfile.ZipFile(path) as z:
-            root = ElementTree.fromstring(z.read("word/document.xml"))
+            root = ElementTree.fromstring(unpack(z, ["word/document.xml"])[0])
         ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
         return "\n".join("".join(t.text or "" for t in p.iter(ns + "t")) for p in root.iter(ns + "p")).strip()
     return path.read_text(encoding="utf-8", errors="replace").strip()
@@ -310,6 +327,8 @@ def assign_ids(new: list[dict], existing: list[dict]) -> list[dict]:
 
 
 # ---------- talking to the local model ----------
+# A company or VPN proxy in Windows settings would otherwise be handed the notes on their way to this same computer
+DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 LOCAL = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?(/|$)", re.I)
 
 
@@ -320,7 +339,7 @@ def _http(url: str, body: dict | None = None, timeout: float = 900) -> dict:
     def go(address: str) -> dict:
         req = urllib.request.Request(address, data=json.dumps(body).encode() if body else None,
                                      headers={"Content-Type": "application/json"}, method="POST" if body else "GET")
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with DIRECT.open(req, timeout=timeout) as r:
             return json.loads(r.read().decode())
 
     # Windows tries IPv6 first for "localhost" and waits about two seconds before giving up on it

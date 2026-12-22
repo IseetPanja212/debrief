@@ -5,7 +5,7 @@ on:
     paths: ["python/**", "desktop/**", ".github/workflows/windows-app.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read # only the last job may publish, and it runs none of the build tools
 jobs:
   build:
     runs-on: windows-latest
@@ -18,14 +18,13 @@ jobs:
       - name: Tests on Windows
         working-directory: python
         run: |
-          pip install pyinstaller openpyxl
+          pip install --require-hashes -r ../desktop/requirements-build.txt
           python -m unittest discover -s tests -v
           cd ..\desktop
           python -m unittest discover -s tests -v
       - name: Build the app
         working-directory: desktop
         run: |
-          pip install pywebview
           pyinstaller --noconfirm --onefile --windowed --name "Debrief" --icon assets\icon.ico `
             --paths ..\python --add-data "ui;ui" --add-data "sample.json;." app.py
       - name: Check the engine with the sample project
@@ -74,14 +73,42 @@ jobs:
           }
           if ($bad) { Write-Host "The window was slow, stuck or wrong. See the log above."; exit 1 }
           exit 0
-      - name: Publish the download
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
-          tag_name: windows-app
-          name: Windows app
-          body: |
+          name: Debrief
+          path: desktop/dist/Debrief.exe
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Debrief
+      - name: Sign a record of which code this file was built from
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Debrief.exe
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: |
             **Debrief for Windows.** No install and no Python needed.
             Start LM Studio's server (or Ollama) with a model loaded, then open `Debrief.exe`. Paste meeting notes and it marks every risk, assumption, issue, decision and action, each linked to the sentence it came from. Your projects are kept on this computer, and Excel exports go to Documents\Debrief. Click "Or open the sample project" to see it work without a model.
-            Windows may warn about an unrecognized app the first time. Click "More info", then "Run anyway". The app is built from this repository's code by GitHub Actions.
-          files: desktop/dist/Debrief.exe
-          make_latest: true
+
+            **Why Windows says "unknown publisher":** the app isn't signed with a paid certificate yet. To check that your copy is the real one, compare it with the `.sha256` file here, or run `gh attestation verify Debrief.exe --repo ${{ github.repository }}`, which proves it was built from this repository's code by GitHub Actions. If it matches, right-click the file, choose Properties, tick Unblock and press OK, and Windows won't ask again.
+        run: |
+          sha256sum Debrief.exe | tee Debrief.exe.sha256
+          printf '%s\n' "$NOTES" > notes.md
+          gh release view windows-app > /dev/null 2>&1 || gh release create windows-app --title "Windows app" --notes "" --target "$GITHUB_SHA"
+          gh release upload windows-app Debrief.exe Debrief.exe.sha256 --clobber
+          gh release edit windows-app --title "Windows app" --notes-file notes.md --latest

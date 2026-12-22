@@ -12,8 +12,10 @@ import subprocess
 import sys
 import traceback
 import urllib.error
+from pathlib import Path
 
 import core
+import guard
 import follow
 
 UI = core.HERE / "ui" / "index.html"
@@ -266,6 +268,9 @@ class Api:
             return {"error": "Windows wouldn't let Debrief save the file. Close it in the other app and try again."}
 
     def open_file(self, path: str) -> bool:
+        """Opens a file Debrief saved. Anything else is refused, so the page can never be tricked into starting a program."""
+        if os.path.realpath(os.path.dirname(path)) != os.path.realpath(core.export_dir()) or Path(path).suffix.lower() not in {".ics", ".xlsx", ".csv"}:
+            return False
         if sys.platform == "win32":
             os.startfile(os.path.normpath(path))  # noqa: S606
         return True
@@ -277,7 +282,7 @@ class Api:
 
     def reveal(self, path: str) -> bool:
         if sys.platform == "win32":
-            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+            subprocess.Popen([guard.explorer(), "/select,", os.path.normpath(path)])
         return True
 
 
@@ -325,6 +330,10 @@ def smoke_test() -> int:
                     result["code"] = 0
                     break
             log(f"smoke: highlights and cards={n}")
+            if result["code"] == 0:
+                home = guard.still_home(window)
+                log(f"smoke: refused to open another web page: {home}")
+                result["code"] = 0 if home else 4
         except Exception as e:  # noqa: BLE001
             log(f"smoke: {e}")
         finally:
@@ -332,7 +341,7 @@ def smoke_test() -> int:
             log(f"smoke: done, exit {result['code']}")
             os._exit(result["code"])
 
-    api._window = webview.create_window("Debrief", url=str(UI), js_api=api, width=1360, height=860)
+    api._window = guard.lock(webview.create_window("Debrief", url=str(UI), js_api=api, width=1360, height=860))
     log("smoke: window created")
     for name in ("shown", "before_load", "loaded"):
         def noted(name=name):
@@ -351,7 +360,7 @@ def main() -> int:
     import webview
     api = Api()
     bg = "#101216" if core.system_theme() == "dark" else "#e9ebe6"
-    api._window = webview.create_window("Debrief", url=str(UI), js_api=api, width=1380, height=880, min_size=(1040, 660), background_color=bg)
+    api._window = guard.lock(webview.create_window("Debrief", url=str(UI), js_api=api, width=1380, height=880, min_size=(1040, 660), background_color=bg))
     start_window()
     return 0
 

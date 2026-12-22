@@ -188,6 +188,8 @@ def read_file(name: str, data: bytes) -> dict:
             f.write_bytes(data)
             try:
                 text = rb.read_notes(f)
+            except rb.TooBig:
+                raise
             except Exception:  # noqa: BLE001  not a Word file inside
                 raise ValueError(f"{p.name} looks damaged or password-protected, so Debrief can't read it.") from None
     elif ext in (".txt", ".md", ".vtt", ".srt", ""):
