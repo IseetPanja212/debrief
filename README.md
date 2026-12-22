@@ -1,10 +1,10 @@
 # Debrief: meeting notes to a RAID log
 
-[![Tests](https://github.com/IseetPanja212/raid-log-builder/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/raid-log-builder/actions/workflows/tests.yml)
+[![Tests](https://github.com/IseetPanja212/debrief/actions/workflows/tests.yml/badge.svg)](https://github.com/IseetPanja212/debrief/actions/workflows/tests.yml)
 
 Paste your meeting notes and get a RAID log back: risks, assumptions, issues, decisions and actions, with owners, due dates and severity. The AI part runs on your own computer through LM Studio or Ollama, so your notes never go to a cloud service.
 
-**Try it:** https://iseetpanja212.github.io/raid-log-builder/ (there's a sample you can view without installing anything)
+**Try it:** https://iseetpanja212.github.io/debrief/ (there's a sample you can view without installing anything)
 
 ![Debrief showing a log built from sample meeting notes](docs/screenshot.png)
 
@@ -28,7 +28,7 @@ This tool gets you the same result with a model running on your own laptop. The 
 
 ![Debrief for Windows: meeting notes marked with highlighter colours next to a board of risks, assumptions, issues, decisions and actions, with a line linking one item to its sentence](docs/desktop-app.png)
 
-[Download Debrief.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/Debrief.exe). Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
+[Download Debrief.exe](https://github.com/IseetPanja212/debrief/releases/latest/download/Debrief.exe). Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
 
 Real projects have more than one meeting, so Debrief keeps up with them:
 
