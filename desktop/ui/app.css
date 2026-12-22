@@ -161,3 +161,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pens5{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font:500 13.5px Public;color:var(--ink)}
 .pens5 i{display:inline-block;width:14px;height:8px;border-radius:2px;transform:skewX(-14deg);margin-right:7px}
 @media (max-width:1250px){.app{grid-template-columns:206px 1fr 380px}.sh{flex-wrap:wrap}.sh>div:first-child{flex:1 1 100%}.sh .acts{margin-left:0}}
+
+/* first-launch opening */
+.intro{position:fixed;inset:0;z-index:60;display:grid;place-items:center;transition:opacity .4s}
+.intro.gone{opacity:0;pointer-events:none}
+.intro-film{width:min(100vw,calc(100vh*1200/630))}
+.intro-skip{position:absolute;right:28px;bottom:24px;min-height:40px;padding:0 20px;border-radius:9px;border:1px solid rgba(20,24,30,.35);background:none;color:#1b1d22;font:600 15px Public,sans-serif;cursor:pointer}
+.intro-skip.dark{border-color:rgba(255,255,255,.35);color:#f1f3f6}.intro-skip:hover{border-color:currentColor}.intro-skip:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#replay{align-self:flex-start;text-align:left;margin-top:0}

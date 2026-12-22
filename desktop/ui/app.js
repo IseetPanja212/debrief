@@ -414,7 +414,7 @@ async function start() {
   const st = await api().get_state();
   S.pref = st.theme || 'system'; S.system = st.system === 'light' ? 'day' : 'night';
   applyTheme(); setState(st); openLatest(); detect();
-  if (st.first) { Tour.welcome(); api().toured(); }
+  if (st.first) { Intro.play(() => Tour.welcome()); api().toured(); }
   if (new URLSearchParams(location.search).has('sample') && !st.projects.length) $('sample').click();
 }
 // Start once Python's side is really there, however long that takes, and try again if the first call fails

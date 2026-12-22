@@ -10,29 +10,38 @@
 <meta property="og:description" content="Meeting notes to a RAID log, using the AI model on your own computer. Your notes never leave it.">
 <meta property="og:url" content="https://iseetpanja212.github.io/debrief/">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://iseetpanja212.github.io/debrief/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Highlighted lines from meeting notes stacked up as a log">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/hero.css">
 <script type="module" src="js/app.js"></script>
+<script defer src="js/opening.js"></script>
+<script defer src="js/hero.js"></script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-in">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="2" class="q1"/><rect x="18" y="3" width="11" height="11" rx="2" class="q2"/><rect x="3" y="18" width="11" height="11" rx="2" class="q3"/><rect x="18" y="18" width="11" height="11" rx="2" class="q4"/></svg>
-      <div>
-        <h1>Debrief</h1>
-        <p>Meeting notes in, RAID log out. The AI runs on your computer, so your notes stay there.</p>
-      </div>
+<header class="open">
+  <div class="open-in">
+    <div>
+      <span class="open-name">Debrief</span>
+      <h1>Messy notes in. Clean log out.</h1>
+      <p>Paste your notes and get every risk, issue, decision and action. The AI runs on your computer, so your notes stay there.</p>
+      <div class="open-go"><a class="main" href="https://github.com/IseetPanja212/debrief/releases/latest">Get the Windows app</a><a href="#notes-in">Try it here</a></div>
     </div>
-    <span id="conn-pill" class="pill off" role="status">No model connected</span>
+    <div id="opening"></div>
   </div>
+  <button id="open-again" class="open-again">Replay</button>
 </header>
 
 <main class="wrap">
-<div class="inputs">
+<div class="inputs" id="notes-in">
   <section class="side">
     <div class="card">
       <h2><span class="step">1</span> Connect your model</h2>
+      <span id="conn-pill" class="pill off" role="status">No model connected</span>
       <div id="conn-state" class="conn wait" role="status" aria-live="polite">
         <strong id="conn-title">Looking for LM Studio on this computer...</strong>
         <span id="conn-body"></span>
