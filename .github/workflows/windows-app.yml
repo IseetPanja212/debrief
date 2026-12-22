@@ -9,6 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,7 +35,9 @@ jobs:
           APPDATA: ${{ runner.temp }}\appdata
           DEBRIEF_EXPORTS: ${{ runner.temp }}\exports
         run: |
-          $p = Start-Process -FilePath ".\dist\Debrief.exe" -ArgumentList "--self-test" -Wait -PassThru
+          $p = Start-Process -FilePath ".\dist\Debrief.exe" -ArgumentList "--self-test" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(120000)) { Write-Host "Self-test timed out"; Stop-Process -Id $p.Id -Force; exit 1 }
           Get-Content $env:DEBRIEF_LOG
           if ($p.ExitCode -ne 0) { exit 1 }
       - name: Open the real window and load the sample
@@ -43,7 +46,10 @@ jobs:
           DEBRIEF_LOG: ${{ runner.temp }}\smoke-test.txt
           APPDATA: ${{ runner.temp }}\appdata2
         run: |
-          $p = Start-Process -FilePath ".\dist\Debrief.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          $p = Start-Process -FilePath ".\dist\Debrief.exe" -ArgumentList "--smoke-test" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(150000)) { Write-Host "Window test timed out"; Stop-Process -Id $p.Id -Force; exit 1 }
+          Start-Sleep -Seconds 2
           if (Test-Path $env:DEBRIEF_LOG) { Get-Content $env:DEBRIEF_LOG }
           if ($p.ExitCode -ne 0) { Write-Host "Window test exit code $($p.ExitCode)"; exit 1 }
       - name: Publish the download
