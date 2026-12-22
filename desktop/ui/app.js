@@ -57,6 +57,7 @@ const mock = (() => {
     async copy(t) { try { await navigator.clipboard.writeText(t); } catch (e) { /* preview only */ } return true; },
     async export_to(kind) { return { path: `Documents\\Debrief\\Donor CRM migration ${kind}` }; },
     async open_file() { return true; },
+    async report() { return true; },
   };
 })();
 // Inside the app (WebView2) this waits for Python. The stand-in is only for looking at the page in an ordinary browser.
@@ -254,6 +255,7 @@ function link(k) {
 }
 function focusMark(k) { const mk = document.querySelector(`#notes .hl[data-k="${CSS.escape(k)}"]`); if (mk) { const N = $('notes').getBoundingClientRect(), r = mk.getBoundingClientRect(); if (r.top < N.top || r.bottom > N.bottom) mk.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); setTimeout(() => link(k), 350); } }
 document.addEventListener('pointerover', (e) => { const t = e.target.closest('.card,.hl'); link(t ? t.dataset.k : (S.open || null)); });
+$('ai-report').onclick = () => api().report();
 $('notes').addEventListener('scroll', () => wire.innerHTML = '');
 $('notes').addEventListener('click', (e) => { const h = e.target.closest('.hl'); if (h) { S.open = h.dataset.k; renderBoard(); document.querySelector(`.card[data-k="${CSS.escape(h.dataset.k)}"]`)?.scrollIntoView({ block: 'nearest' }); link(h.dataset.k); } });
 
