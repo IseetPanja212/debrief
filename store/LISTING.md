@@ -95,4 +95,3 @@ Your notes go only to the AI model on your own computer. No account, no server, 
 ## Notes for certification
 
 > No sign-in needed. The first launch plays a five-second intro (press "Skip" to pass it), then offers a one-minute tour on a built-in sample project, and it works without an AI model: press "Show me" and follow the steps. To skip it, choose "Skip", then press "Or open the sample project". Highlights, the board, "Follow through", editing and all exports work on the sample. The tour shows once and can be replayed from the sidebar. To test the live AI: install Ollama from ollama.com, run "ollama pull qwen3:8b", reopen Debrief, press "Add meeting notes", paste any notes and build the log. The app uses live generative AI from a model the user installs on their own computer. Users can report content with "Report a bad AI result" in the sidebar, which emails me.
-
