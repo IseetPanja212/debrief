@@ -34,7 +34,7 @@
       "due": "2026-12-11",
       "severity": "",
       "quote": "Marcus will export the 2019 to 2023 donor records for a test import by 11 December",
-      "status": "Done",
+      "status": "Open",
       "source": "Kick-off notes",
       "id": "AC-001",
       "lane": "c",
@@ -272,7 +272,16 @@
      }
     ],
     "model": "sample",
-    "seconds": 0
+    "seconds": 0,
+    "updates": [
+     {
+      "id": "AC-001",
+      "change": "done",
+      "due": "",
+      "owner": "",
+      "quote": "the test import of 2019-2023 donor records went through"
+     }
+    ]
    }
   ],
   "emails": {
@@ -356,16 +365,7 @@
      "status": "Open"
     }
    ],
-   "closed": [
-    {
-     "id": "AC-001",
-     "type": "Action",
-     "title": "Export 2019 to 2023 donor records for a test import",
-     "owner": "Marcus",
-     "due": "2026-12-11",
-     "status": "Done"
-    }
-   ],
+   "closed": [],
    "open": [
     {
      "id": "D-001",
@@ -373,6 +373,14 @@
      "title": "Migrate in two waves, active donors first",
      "owner": "",
      "due": "",
+     "status": "Open"
+    },
+    {
+     "id": "AC-001",
+     "type": "Action",
+     "title": "Export 2019 to 2023 donor records for a test import",
+     "owner": "Marcus",
+     "due": "2026-12-11",
      "status": "Open"
     },
     {
@@ -402,6 +410,14 @@
    ],
    "overdue": [
     {
+     "id": "AC-001",
+     "type": "Action",
+     "title": "Export 2019 to 2023 donor records for a test import",
+     "owner": "Marcus",
+     "due": "2026-12-11",
+     "status": "Open"
+    },
+    {
      "id": "AC-002",
      "type": "Action",
      "title": "Book training rooms for January",
@@ -412,8 +428,8 @@
    ],
    "first": false
   },
-  "agenda": "Agenda: Donor CRM migration\n\n1. Overdue actions\n   - AC-002 Book training rooms for January (Priya, was due 10 Dec)\n2. Top risks\n   - R-002 Donors get receipts from two systems if cutover slips (high)\n   - R-001 Volunteers may not have time for training before the holidays (medium)\n3. Open issues\n   - I-001 About 4,000 donor records have duplicate emails (Marcus)\n   - I-002 Single sign-on fails for personal Gmail accounts (Dev)\n4. Assumptions to confirm\n   - A-001 New CRM works with existing single sign-on\n   - A-002 Vendor keeps old system read-only until March\n   - A-003 Pilot training materials can be reused\n5. Actions in progress\n   - AC-003 Write dedupe rule and rerun the import (Marcus, due 18 Dec)\n   - AC-004 Confirm read-only period with the vendor (Priya)\n   - AC-005 Open a vendor ticket for the sign-on failure (Dev, due 14 Dec)\n6. Anything else",
-  "status": "Status after Weekly sync, 14 Dec. 9 new items logged, 1 earlier item closed. 4 actions open, 1 overdue. High risks: R-002 Donors get receipts from two systems if cutover slips. Decided: Cutover frozen until January 6.",
+  "agenda": "Agenda: Donor CRM migration\n\n1. Overdue actions\n   - AC-001 Export 2019 to 2023 donor records for a test import (Marcus, was due 11 Dec)\n   - AC-002 Book training rooms for January (Priya, was due 10 Dec)\n2. Top risks\n   - R-002 Donors get receipts from two systems if cutover slips (high)\n   - R-001 Volunteers may not have time for training before the holidays (medium)\n3. Open issues\n   - I-001 About 4,000 donor records have duplicate emails (Marcus)\n   - I-002 Single sign-on fails for personal Gmail accounts (Dev)\n4. Assumptions to confirm\n   - A-001 New CRM works with existing single sign-on\n   - A-002 Vendor keeps old system read-only until March\n   - A-003 Pilot training materials can be reused\n5. Actions in progress\n   - AC-003 Write dedupe rule and rerun the import (Marcus, due 18 Dec)\n   - AC-004 Confirm read-only period with the vendor (Priya)\n   - AC-005 Open a vendor ticket for the sign-on failure (Dev, due 14 Dec)\n6. Anything else",
+  "status": "Status after Weekly sync, 14 Dec. 9 new items logged, 0 earlier items closed. 5 actions open, 2 overdue. High risks: R-002 Donors get receipts from two systems if cutover slips. Decided: Cutover frozen until January 6.",
   "owners": [
    {
     "name": "Dev",

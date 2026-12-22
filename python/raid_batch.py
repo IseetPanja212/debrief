@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -132,8 +132,21 @@ def parse_model_json(raw: str) -> list:
                     obj = json.loads(re.sub(r",\s*([}\]])", r"\1", s[a:b + 1]))
                 except ValueError:
                     pass
-    if obj is None:
-        raise ValueError("The model did not return readable JSON.")
+    if obj is None:  # a reply cut off part way: keep the items that did arrive whole
+        whole, dec, at = [], json.JSONDecoder(), s.find("[")
+        while at != -1:
+            at = s.find("{", at + 1)
+            if at == -1:
+                break
+            try:
+                item, end = dec.raw_decode(s, at)
+            except ValueError:
+                continue
+            whole.append(item)
+            at = end - 1
+        if not whole:
+            raise ValueError("The model did not return readable JSON.")
+        obj = whole
     if isinstance(obj, list):
         return obj
     if isinstance(obj.get("items"), list):
@@ -173,6 +186,78 @@ def normalize_item(raw) -> dict | None:
             "owner": "" if _NO_ONE.match(owner) else owner, "due": "" if _NO_ONE.match(due) else due,
             "severity": _canon_sev(raw.get("severity") or raw.get("impact")) if typ in ("Risk", "Issue") else "",
             "quote": s(raw.get("quote") or raw.get("source_quote") or raw.get("evidence"))}
+
+
+# ---------- due dates ----------
+DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+_DAY = re.compile(r"\b(next |this |coming )?(" + "|".join(DAYS) + r")\b", re.I)
+
+
+def _on_or_after(y: int | None, mo: int, d: int, meeting: date) -> date | None:
+    """A date with no year, or a year that makes no sense, means the next time that day comes round."""
+    for year in ([y] if y else []) + [meeting.year, meeting.year + 1]:
+        try:
+            got = date(year, mo, d)
+        except ValueError:
+            return None
+        if got >= meeting - timedelta(days=60):
+            return got
+    return None
+
+
+def _weekday(m: re.Match, meeting: date) -> date:
+    want = DAYS.index(m[2].lower())
+    if (m[1] or "").strip().lower() == "next":  # that day in the week after this one
+        return meeting + timedelta(days=7 - meeting.weekday() + want)
+    return meeting + timedelta(days=(want - meeting.weekday()) % 7 or 7)
+
+
+def resolve_due(raw: str, meeting: str, quote: str = "") -> str:
+    """A due date as YYYY-MM-DD, or "" if the text doesn't pin one down.
+
+    Small models are poor at date sums, so when the sentence names one weekday, that is worked out here."""
+    try:
+        base = date.fromisoformat(meeting[:10])
+    except ValueError:
+        base = date.today()
+    raw = (raw or "").strip()
+    said = _DAY.findall(quote or "")
+    if raw and len({d.lower() for _, d in said}) == 1 and not re.search(r"\d", re.sub(r"\b\d+[,.]?\d*%?\s*(?=[a-z]{4,})", "", quote)):
+        return _weekday(_DAY.search(quote), base).isoformat()
+    m = re.search(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", raw)
+    if m:
+        got = _on_or_after(int(m[1]), int(m[2]), int(m[3]), base)
+        return got.isoformat() if got else ""
+    low = raw.lower()
+    if "today" in low or "end of day" in low or low == "eod":
+        return base.isoformat()
+    if "tomorrow" in low:
+        return (base + timedelta(days=1)).isoformat()
+    if re.search(r"end of (the |this )?week|\beow\b", low):
+        return (base + timedelta(days=max(0, 4 - base.weekday()))).isoformat()
+    if re.search(r"end of (the |this )?month|\beom\b", low):
+        return ((base.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).isoformat()
+    m = re.search(r"\bin (\d+|a|one|two|three|four) (day|week)s?\b", low)
+    if m:
+        n = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4}.get(m[1]) or int(m[1])
+        return (base + timedelta(days=n * (7 if m[2] == "week" else 1))).isoformat()
+    mon = "(" + "|".join(MONTHS) + ")[a-z]*"
+    m = re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?(?: of)? {mon}\.?,?(?: (\d{{4}}))?", low)
+    if m:
+        got = _on_or_after(int(m[3]) if m[3] else None, MONTHS.index(m[2]) + 1, int(m[1]), base)
+        return got.isoformat() if got else ""
+    m = re.search(rf"\b{mon}\.? (\d{{1,2}})(?:st|nd|rd|th)?,?(?: (\d{{4}}))?", low)
+    if m:
+        got = _on_or_after(int(m[3]) if m[3] else None, MONTHS.index(m[1]) + 1, int(m[2]), base)
+        return got.isoformat() if got else ""
+    m = re.search(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b", low)
+    if m:  # US order, unless the first number can't be a month
+        a, b, y = int(m[1]), int(m[2]), int(m[3]) if m[3] else None
+        got = _on_or_after(y + 2000 if y and y < 100 else y, *((a, b) if a <= 12 else (b, a)), base)
+        return got.isoformat() if got else ""
+    m = _DAY.search(low)
+    return _weekday(m, base).isoformat() if m else ""
 
 
 def _norm(s: str) -> str:
@@ -228,13 +313,26 @@ def assign_ids(new: list[dict], existing: list[dict]) -> list[dict]:
 LOCAL = re.compile(r"^http://(localhost|127\.0\.0\.1)(:\d+)?(/|$)", re.I)
 
 
-def _http(url: str, body: dict | None = None, timeout: float = 300) -> dict:
+def _http(url: str, body: dict | None = None, timeout: float = 900) -> dict:
     if not LOCAL.match(url):
         raise SystemExit("This tool only talks to a model on your own computer (localhost).")
-    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
-                                 headers={"Content-Type": "application/json"}, method="POST" if body else "GET")
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode())
+
+    def go(address: str) -> dict:
+        req = urllib.request.Request(address, data=json.dumps(body).encode() if body else None,
+                                     headers={"Content-Type": "application/json"}, method="POST" if body else "GET")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode())
+
+    # Windows tries IPv6 first for "localhost" and waits about two seconds before giving up on it
+    direct = re.sub(r"^http://localhost", "http://127.0.0.1", url, flags=re.I)
+    try:
+        return go(direct)
+    except urllib.error.HTTPError:
+        raise
+    except urllib.error.URLError as e:
+        if direct == url or not isinstance(e.reason, ConnectionRefusedError):
+            raise
+        return go(url)
 
 
 def list_models(base: str) -> list[str]:
@@ -242,11 +340,11 @@ def list_models(base: str) -> list[str]:
     return [m["id"] for m in data.get("data", []) if "embed" not in m.get("id", "").lower()]
 
 
-def complete(base: str, model: str, messages: list[dict]) -> str:
+def complete(base: str, model: str, messages: list[dict], schema: dict = SCHEMA) -> str:
     url = base.rstrip("/") + "/chat/completions"
     body = {"model": model, "messages": messages, "temperature": 0.1, "stream": False}
     try:
-        data = _http(url, {**body, "response_format": {"type": "json_schema", "json_schema": {"name": "result", "strict": True, "schema": SCHEMA}}})
+        data = _http(url, {**body, "response_format": {"type": "json_schema", "json_schema": {"name": "result", "strict": True, "schema": schema}}})
     except urllib.error.HTTPError:
         data = _http(url, body)  # server doesn't support structured output
     msg = (data.get("choices") or [{}])[0].get("message", {})
@@ -259,7 +357,62 @@ def extract(notes: str, ask, meeting: str, source: str, project: str, existing: 
         raw += parse_model_json(ask(build_messages(part, meeting, project)))
     items = [dict(it, status="Open", source=source, check=check_quote(it["quote"], notes))
              for it in dedupe([n for n in map(normalize_item, raw) if n])]
+    for it in items:
+        said = it["due"]
+        if not said and it["type"] == "Action" and (m := re.search(rf"\b(?:by|before|on|due) ((?:next |this )?(?:{'|'.join(DAYS)}))\b", it["quote"], re.I)):
+            said = m[1]  # the model skipped a date that its own quote gives
+        it["due"] = resolve_due(said, meeting, it["quote"])
+        if said and not it["due"]:  # "after go-live" isn't a date, but it's worth keeping
+            it["detail"] = f"{it['detail']} Due in the notes: {said}.".strip()
     return assign_ids(items, existing)
+
+
+# ---------- earlier items this meeting settled ----------
+UPDATE_PROMPT = """You check whether meeting notes say anything about items already in a project's RAID log.
+
+You get a list of open items, each with an ID, then the notes from a later meeting.
+Report an item only if the notes clearly say something about that same item.
+
+- change: "done" if the notes say it was finished, resolved or no longer applies. "changed" if it is still open but has a new due date or owner.
+- due: the new date as YYYY-MM-DD or the words used, only if the notes change it. Otherwise "".
+- owner: the new owner, only if the notes change it. Otherwise "".
+- quote: copy the words from the notes that show it, word for word.
+
+If the notes say nothing about an item, leave it out. An empty list is a good answer.
+Reply with JSON only, shaped like {"updates":[{"id":"AC-001","change":"done","due":"","owner":"","quote":""}]}."""
+
+UPDATE_SCHEMA = {"type": "object", "properties": {"updates": {"type": "array", "items": {"type": "object", "properties": {
+    "id": {"type": "string"}, "change": {"type": "string", "enum": ["done", "changed"]}, "due": {"type": "string"},
+    "owner": {"type": "string"}, "quote": {"type": "string"}}, "required": ["id", "change", "due", "owner", "quote"]}}}, "required": ["updates"]}
+
+
+def find_updates(notes: str, ask, meeting: str, open_items: list[dict]) -> list[dict]:
+    """What these notes say about earlier open items. Anything the notes don't back up word for word is dropped."""
+    if not open_items:
+        return []
+    known = {i["id"]: i for i in open_items}
+    listing = "\n".join(f"{i['id']} | {i['type']} | {i['title']} | owner: {i.get('owner') or 'nobody'} | due: {i.get('due') or 'none'}" for i in open_items)
+    out: dict[str, dict] = {}
+    for part in chunk_notes(notes):
+        raw = parse_model_json(ask([{"role": "system", "content": UPDATE_PROMPT},
+                                    {"role": "user", "content": f"Open items:\n{listing}\n\nMeeting date: {meeting}\nMeeting notes:\n\"\"\"\n{part}\n\"\"\""}]))
+        for u in raw:
+            if not isinstance(u, dict):
+                continue
+            iid, change, quote = str(u.get("id", "")).strip().upper(), str(u.get("change", "")).strip().lower(), str(u.get("quote") or "").strip()
+            if iid not in known or change not in ("done", "changed") or check_quote(quote, notes) != "found":
+                continue
+            it = known[iid]
+            due = resolve_due(str(u.get("due") or ""), meeting, quote if u.get("due") else "")
+            owner = str(u.get("owner") or "").strip()
+            due, owner = ("" if due == it.get("due") else due), ("" if _NO_ONE.match(owner) or owner == it.get("owner") else owner)
+            if owner and _norm(owner) not in _norm(notes):
+                owner = ""
+            if change == "changed" and not (due or owner):
+                continue
+            if iid not in out or change == "done":
+                out[iid] = {"id": iid, "change": change, "due": due if change == "changed" else "", "owner": owner if change == "changed" else "", "quote": quote}
+    return list(out.values())
 
 
 # ---------- output ----------
@@ -275,6 +428,8 @@ def write_excel(path: Path, items: list[dict], meetings: list[list]) -> None:
             ws.append(r)
         for row in ws.iter_rows(min_row=2):
             for c in row:
+                if c.data_type == "f":  # notes that start with "=" are text, not formulas
+                    c.data_type = "s"
                 c.alignment = Alignment(wrap_text=True, vertical="top")
         for i, w in enumerate(widths):
             ws.column_dimensions[chr(65 + i)].width = w

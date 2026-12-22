@@ -34,6 +34,15 @@ REPLY = {"items": [
 ]}
 
 
+# a second meeting: one real update, one with no proof, one about an item that doesn't exist
+LATER = "Sam sent the forecast this morning, so that one is finished.\nWe decided to move the test servers to the cheaper tier. We will run out of hosting budget by March."
+UPDATES = {"updates": [
+    {"id": "AC-001", "change": "done", "due": "", "owner": "", "quote": "Sam sent the forecast this morning"},
+    {"id": "R-001", "change": "done", "due": "", "owner": "", "quote": "the board approved more budget"},
+    {"id": "AC-099", "change": "done", "due": "", "owner": "", "quote": "that one is finished"},
+]}
+
+
 class Fake(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -49,8 +58,9 @@ class Fake(BaseHTTPRequestHandler):
         self._send({"data": [{"id": "test-model"}]})
 
     def do_POST(self):
-        self.rfile.read(int(self.headers["Content-Length"]))
-        self._send({"choices": [{"message": {"content": json.dumps(REPLY)}}]})
+        asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        reply = UPDATES if asked["messages"][0]["content"].startswith("You check whether") else REPLY
+        self._send({"choices": [{"message": {"content": json.dumps(reply)}}]})
 
 
 class Desktop(unittest.TestCase):
@@ -111,6 +121,60 @@ class Desktop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Projects(Desktop):
+    """Second meetings, files, and undoing mistakes."""
+    test_sample_highlights = None
+
+    def two_meetings(self):
+        api = app.Api()
+        api.new_project("Two meetings")
+        api.build("Budget review", "2026-12-14", NOTES, self.url, "test-model")
+        r = api.build("Follow-up", "2026-12-21", LATER, self.url, "test-model")
+        return api, r["meeting"]
+
+    def test_second_meeting_settles_earlier_items(self):
+        api, m = self.two_meetings()
+        first = api._project()["meetings"][0]
+        self.assertEqual(next(i for i in first["items"] if i["id"] == "AC-001")["due"], "2026-12-18", "Friday, worked out from the meeting date")
+        self.assertEqual([u["id"] for u in m["updates"]], ["AC-001"], "only updates the notes back up word for word")
+        api.answer_update(m["id"], "AC-001", True)
+        done = next(i for i in first["items"] if i["id"] == "AC-001")
+        self.assertEqual((done["status"], done["closed_on"]), ("Done", "2026-12-21"))
+
+    def test_repeated_items_can_be_folded_in(self):
+        api, m = self.two_meetings()
+        again = next(i for i in m["items"] if i["type"] == "Risk")
+        self.assertEqual(again["same_as"], "R-001")
+        api.merge_item(m["id"], again["id"], True)
+        self.assertNotIn(again["id"], [i["id"] for i in api._meeting(m["id"])["items"]])
+        self.assertEqual(api._project()["meetings"][0]["items"][0]["history"][0]["change"], "raised again")
+
+    def test_delete_undo_and_ids_never_come_back(self):
+        api, m = self.two_meetings()
+        new = api.add_item(m["id"], "Action", "Call the bank")["id"]
+        api.delete_item(m["id"], new)
+        api.undo()
+        self.assertIn(new, [i["id"] for i in api._meeting(m["id"])["items"]])
+        api.delete_item(m["id"], new)
+        self.assertNotEqual(api.add_item(m["id"], "Action", "Something else")["id"], new)
+        api.delete_meeting(m["id"])
+        self.assertEqual(len(api._project()["meetings"]), 1)
+        api.undo()
+        self.assertEqual(len(api._project()["meetings"]), 2)
+        n = len(api.s["projects"])
+        api.delete_project()
+        api.undo()
+        self.assertEqual((len(api.s["projects"]), api._project()["name"]), (n, "Two meetings"))
+
+    def test_transcripts_and_files(self):
+        import base64
+        vtt = ("WEBVTT\n\n1\n00:00:01.000 --> 00:00:04.000\n<v Priya Raman>Morning all.</v>\n\n2\n00:00:04.000 --> 00:00:06.000\n<v Priya Raman>Let's start.</v>\n\n"
+               "3\n00:00:06.000 --> 00:00:09.000\nMarcus Webb: The export is done.\n")
+        r = app.Api().read_file("Weekly_sync 2026-12-14.vtt", base64.b64encode(vtt.encode()).decode())
+        self.assertEqual(r, {"notes": "Priya Raman: Morning all. Let's start.\nMarcus Webb: The export is done.", "name": "Weekly sync", "date": "2026-12-14"})
+        self.assertIn("not .pdf", app.Api().read_file("a.pdf", "")["error"])
 
 
 class Clipboard(unittest.TestCase):

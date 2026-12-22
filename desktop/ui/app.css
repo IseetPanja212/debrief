@@ -115,3 +115,22 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rt{font-size:12px;font-weight:600;text-align:center;border-radius:999px;padding:3px 0}
 .rt.high{background:color-mix(in srgb,var(--r) 40%,transparent)}.rt.medium{background:color-mix(in srgb,var(--a) 40%,transparent)}.rt.low{background:color-mix(in srgb,var(--d) 30%,transparent)}
 @container (max-width:620px){.riskgrid{grid-template-columns:1fr}.heat{max-width:260px}.person{grid-template-columns:1fr auto;}.person .ct{display:none}.tr{grid-template-columns:1fr auto}.tr span{grid-column:1;grid-row:2}.tr .btn{grid-row:1/3;grid-column:2}}
+
+/* earlier items these notes mention */
+.earlier{margin:14px 30px 0;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--d) 16%,var(--desk));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 55%,transparent);flex:none;max-height:34%;overflow:auto}
+.earlier[hidden]{display:none}
+.earlier h3{margin:0 0 6px;font:700 15px Familjen}
+.up{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.up>div{flex:1;min-width:0}.up b{font:600 11.5px Mono;color:var(--mut);margin-right:4px}
+.up p{margin:2px 0 0;font:400 14px/1.45 Serif;color:var(--sub)}
+.btn.sm{min-height:30px;padding:0 12px;font-size:12.5px}
+#sub .link{font-size:12.5px;margin-left:8px}
+.medit{display:flex;gap:8px;align-items:center;margin-top:6px}
+.medit input,.byhand input,.byhand select,.det textarea{font:400 13.5px Public;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-width:0}
+.medit[hidden],.byhand[hidden]{display:none}
+.det .wide{grid-column:1/-1}.det .wide input,.det textarea{width:100%;box-sizing:border-box;resize:vertical}
+.twin{grid-column:1/-1;font-size:12.5px;color:var(--sub)}.twin .link{font-size:12.5px}
+.byhand{display:flex;gap:6px;padding:12px 0 4px}.byhand input{flex:1}
+.px{border:0;background:none;color:var(--mut);font-size:16px;line-height:1;cursor:pointer;border-radius:6px;padding:2px 5px;margin-left:2px}.px:hover{color:var(--ink)}
+#sub .link{white-space:nowrap}#sub .link#m-edit{margin-left:4px}
+.hl sup{color:inherit;opacity:.8}

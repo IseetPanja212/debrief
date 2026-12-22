@@ -28,6 +28,19 @@ const mock = (() => {
     async export_excel() { return { path: 'Debrief\\Donor CRM migration RAID log.xlsx' }; },
     async set_theme(t) { store.theme = t; return true; },
     async reveal() { return true; },
+    async answer_update(mid, id, yes) {
+      const p = store.projects[store.current], m = p.meetings.find((x) => x.id === mid), u = m.updates.find((x) => x.id === id);
+      m.updates = m.updates.filter((x) => x !== u);
+      if (yes) Object.assign(p.meetings.flatMap((x) => x.items).find((i) => i.id === id), u.change === 'done' ? { status: 'Done' } : { due: u.due, owner: u.owner });
+      return state();
+    },
+    async merge_item(mid, id, yes) { const m = store.projects[store.current].meetings.find((x) => x.id === mid), it = m.items.find((i) => i.id === id); if (yes) m.items = m.items.filter((i) => i !== it); else delete it.same_as; return state(); },
+    async add_item(mid, type, title) { const m = store.projects[store.current].meetings.find((x) => x.id === mid), id = `NEW-${m.items.length}`; m.items.push({ id, type, title, detail: '', owner: '', due: '', severity: '', quote: '', status: 'Open', by_hand: true, lane: { Risk: 'r', Assumption: 'a', Issue: 'i', Decision: 'd', Action: 'c' }[type], check: 'missing', span: null }); return { id, state: state() }; },
+    async read_file(name) { return { notes: `Text of ${name}`, name: 'Weekly sync', date: '2026-12-21' }; },
+    async edit_meeting(mid, name, date) { Object.assign(store.projects[store.current].meetings.find((x) => x.id === mid), { name, date }); return state(); },
+    async delete_meeting(mid) { const p = store.projects[store.current]; p.meetings = p.meetings.filter((x) => x.id !== mid); return state(); },
+    async delete_project() { store.projects.splice(store.current, 1); store.current = 0; return state(); },
+    async undo() { return state(); },
     async follow(mid) {
       const p = store.projects[store.current], m = p.meetings.find((x) => x.id === mid);
       const def = { High: [4, 4], Medium: [3, 3], Low: [2, 2] };
@@ -91,11 +104,12 @@ function updateBuild() { $('e-build').disabled = !S.model; $('e-hint').textConte
 // ---------- views
 function setState(st) { S.st = st; renderSide(); }
 const project = () => S.st && S.st.project;
-function view(which) { $('wire').innerHTML = ''; $('tabs').hidden = !['notes', 'follow'].includes(which); for (const id of ['notes', 'follow', 'editor', 'busy', 'start']) $(id).hidden = id !== which && !(which === 'busy' && id === 'editor'); }
+function view(which) { $('wire').innerHTML = ''; $('earlier').hidden = true; $('medit').hidden = true; $('sub').hidden = false; $('byhand').hidden = !['notes', 'follow'].includes(which); $('tabs').hidden = !['notes', 'follow'].includes(which); for (const id of ['notes', 'follow', 'editor', 'busy', 'start']) $(id).hidden = id !== which && !(which === 'busy' && id === 'editor'); }
 
 function renderSide() {
   const p = project();
-  $('projects').innerHTML = S.st.projects.map((x, i) => `<a data-i="${i}" class="${i === S.st.current ? 'on' : ''}"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="t">${esc(x.name)}</span><span class="n">${x.count}</span></a>`).join('');
+  $('projects').innerHTML = S.st.projects.map((x, i) => `<a data-i="${i}" class="${i === S.st.current ? 'on' : ''}"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="t">${esc(x.name)}</span><span class="n">${x.count}</span>${i === S.st.current ? '<button class="px" title="Delete this project" aria-label="Delete this project">&times;</button>' : ''}</a>`).join('');
+  $('projects').querySelectorAll('.px').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); const n = project().name; setState(await api().delete_project()); S.meeting = null; openLatest(); undoable(`Deleted ${n}`); }));
   $('projects').querySelectorAll('a').forEach((a) => (a.onclick = async () => { setState(await api().select_project(+a.dataset.i)); S.meeting = null; openLatest(); }));
   const ms = p ? [...p.meetings].reverse() : [];
   $('meetings').innerHTML = ms.length ? ms.map((m) => `<a data-id="${esc(m.id)}" class="${S.meeting && S.meeting.id === m.id ? 'on' : ''}"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span class="t">${esc(m.name)}, ${esc(fmt(m.date))}</span></a>`).join('')
@@ -115,11 +129,32 @@ function openLatest() {
 
 function openMeeting(m, animate) {
   S.meeting = m; S.open = null; S.animate = animate && !still;
-  $('title').textContent = project().name;
-  const found = m.items.filter((i) => i.span).length;
+  $('title').textContent = project().name; $('medit').hidden = true; $('sub').hidden = false;
+  const found = m.items.filter((i) => i.span || i.by_hand).length;
   $('sub').textContent = `${m.name}, ${fmt(m.date)}. ${m.items.length} items${m.model && m.model !== 'sample' ? `, read by ${m.model}` : m.model === 'sample' ? ', sample notes' : ''}.${found < m.items.length ? ` ${m.items.length - found} not found word for word in the notes.` : ''}`;
-  renderNotes(); setTab('notes'); renderSide(); renderBoard();
+  $('sub').insertAdjacentHTML('beforeend', ' <button class="link" id="m-edit">Rename</button> <button class="link" id="m-del">Delete meeting</button>');
+  $('m-edit').onclick = () => { $('medit').hidden = false; $('sub').hidden = true; $('me-name').value = m.name; $('me-date').value = m.date; $('me-name').focus(); };
+  $('m-del').onclick = async () => { setState(await api().delete_meeting(m.id)); S.meeting = null; openLatest(); undoable(`Deleted ${m.name} and its ${m.items.length} items`); };
+  renderNotes(); setTab('notes'); renderSide(); renderBoard(); renderEarlier();
   if (S.animate) sweep();
+}
+
+// the same meeting again after Python changed something
+function refresh(st, keep = true) { const id = S.meeting && S.meeting.id, open = S.open, tab = S.tab; setState(st); const m = project() && project().meetings.find((x) => x.id === id); if (!m) { S.meeting = null; openLatest(); return; } openMeeting(m, false); if (tab === 'follow') setTab('follow'); if (keep && open) { S.open = open; renderBoard(); } }
+function undoable(msg) { toast(msg, { label: 'Undo', run: async () => { const mid = S.meeting && S.meeting.id; setState(await api().undo()); S.meeting = project() && project().meetings.find((x) => x.id === mid); if (S.meeting) refresh(S.st); else openLatest(); toast('Put back'); } }); }
+$('medit').onsubmit = async (e) => { e.preventDefault(); refresh(await api().edit_meeting(S.meeting.id, $('me-name').value, $('me-date').value)); };
+$('me-x').onclick = () => { $('medit').hidden = true; $('sub').hidden = false; };
+
+// what these notes say about items from earlier meetings: nothing changes until you say so
+function renderEarlier() {
+  const m = S.meeting, box = $('earlier'), all = project().meetings.flatMap((x) => x.items);
+  const ups = (m && m.updates) || [];
+  box.hidden = !ups.length || S.tab !== 'notes';
+  if (box.hidden) return;
+  box.innerHTML = `<h3>${ups.length === 1 ? 'One earlier item came up' : `${ups.length} earlier items came up`}</h3>${ups.map((u) => { const it = all.find((i) => i.id === u.id) || { title: '' };
+    const what = u.change === 'done' ? 'Sounds finished' : [u.due && `Now due ${fmt(u.due)}`, u.owner && `Now with ${u.owner}`].filter(Boolean).join(', ');
+    return `<div class="up"><div><b>${esc(u.id)}</b> ${esc(it.title)}<p>${esc(what)}: "${esc(u.quote)}"</p></div><button class="btn sm pri" data-k="${esc(u.id)}" data-y="1">${u.change === 'done' ? 'Mark done' : 'Update it'}</button><button class="link" data-k="${esc(u.id)}">Leave it</button></div>`; }).join('')}`;
+  box.querySelectorAll('button').forEach((b) => (b.onclick = async () => { refresh(await api().answer_update(m.id, b.dataset.k, !!b.dataset.y)); if (b.dataset.y) toast(`${b.dataset.k} updated`); }));
 }
 
 function renderNotes() {
@@ -165,24 +200,27 @@ function renderBoard() {
   }).join('');
   document.querySelectorAll('.card').forEach((c) => {
     if (!S.animate) c.classList.add('in');
-    c.onclick = (e) => { if (e.target.closest('.det')) return; S.open = S.open === c.dataset.k ? null : c.dataset.k; renderBoard(); focusMark(c.dataset.k); };
+    c.onclick = (e) => { if (e.target.closest('.det,.twin')) return; S.open = S.open === c.dataset.k ? null : c.dataset.k; renderBoard(); focusMark(c.dataset.k); };
     c.onkeydown = (e) => { if (e.key === 'Enter' && !e.target.closest('.det')) c.click(); };
   });
+  document.querySelectorAll('.twin button').forEach((b) => (b.onclick = async () => { const c = b.closest('.card'); refresh(await api().merge_item(c.dataset.m, c.dataset.k, b.dataset.m === '1')); }));
   wireDetails();
 }
+$('byhand').onsubmit = async (e) => { e.preventDefault(); const t = $('bh-title').value.trim(); if (!t || !S.meeting) return; const r = await api().add_item(S.meeting.id, $('bh-type').value, t); $('bh-title').value = ''; S.open = r.id; refresh(r.state); document.querySelector('.card.open')?.scrollIntoView({ block: 'nearest' }); };
 function card(it) {
   const k = it.lane, other = S.scope === 'project' && S.meeting && it._m.id !== S.meeting.id;
   const meta = [it.owner, it.due && fmt(it.due), it.severity].filter(Boolean).join(', ') || (it.type === 'Decision' ? 'Agreed' : 'No owner');
   const open = S.open === it.id;
   return `<div class="card${open ? ' open lit' : ''}${it.status === 'Done' || it.status === 'Closed' ? ' done' : ''}" tabindex="0" data-k="${esc(it.id)}" data-m="${esc(it._m.id)}" style="--k:var(--${k})">
     <span class="id">${esc(it.id)}</span><span class="t">${esc(it.title)}</span><span class="o">${esc(meta)}</span>
-    ${it.check === 'missing' ? '<span class="warn">Not found in the notes word for word. Check this one.</span>' : ''}
+    ${it.same_as ? `<span class="twin">Looks like ${esc(it.same_as)} again. <button class="link" data-m="1">Merge into it</button> <button class="link" data-m="0">Keep both</button></span>` : ''}
+    ${it.check === 'missing' && !it.by_hand ? '<span class="warn">Not found in the notes word for word. Check this one.</span>' : ''}
     ${other ? `<span class="from">From ${esc(it._m.name)}, ${esc(fmt(it._m.date))}</span>` : ''}
-    ${open ? `<div class="det"><p>${esc(it.detail)}</p>
+    ${open ? `<div class="det"><label class="wide">Title<input data-f="title" value="${esc(it.title)}"></label><label class="wide">Detail<textarea data-f="detail" rows="3">${esc(it.detail)}</textarea></label>
       <label>Owner<input data-f="owner" value="${esc(it.owner)}"></label><label>Due<input data-f="due" type="date" value="${esc(/^\d{4}-\d\d-\d\d$/.test(it.due) ? it.due : '')}"></label>
       ${it.type === 'Risk' || it.type === 'Issue' ? `<label>Severity<select data-f="severity">${['High', 'Medium', 'Low', ''].map((v) => `<option${v === it.severity ? ' selected' : ''} value="${v}">${v || 'Not set'}</option>`).join('')}</select></label>` : '<span></span>'}
       <label>Status<select data-f="status">${['Open', 'In progress', 'Done', 'Closed'].map((v) => `<option${v === (it.status || 'Open') ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-      <div class="row"><span class="o">${it.quote ? `"${esc(it.quote)}"` : ''}</span><button class="link del">Delete</button></div></div>` : ''}
+      <div class="row"><span class="o">${it.quote ? `"${esc(it.quote)}"` : it.by_hand ? 'Added by hand' : ''}${(it.history || []).map((h) => `<br>${esc(h.meeting)}, ${esc(fmt(h.date))}: "${esc(h.quote)}"`).join('')}</span><button class="link del">Delete</button></div></div>` : ''}
   </div>`;
 }
 function wireDetails() {
@@ -192,7 +230,7 @@ function wireDetails() {
   box.querySelector('.del').onclick = async () => {
     await api().delete_item(mid, id); m.items = m.items.filter((x) => x.id !== id); S.open = null;
     if (S.meeting && S.meeting.id === mid) { renderNotes(); document.querySelectorAll('#notes .hl').forEach((h) => h.classList.add('on')); }
-    renderBoard(); toast(`Deleted ${id}`);
+    renderBoard(); undoable(`Deleted ${id}`);
   };
 }
 document.querySelectorAll('#scope button').forEach((b) => (b.onclick = () => { S.scope = b.dataset.s; document.querySelectorAll('#scope button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); S.open = null; renderBoard(); }));
@@ -217,14 +255,36 @@ $('notes').addEventListener('scroll', () => wire.innerHTML = '');
 $('notes').addEventListener('click', (e) => { const h = e.target.closest('.hl'); if (h) { S.open = h.dataset.k; renderBoard(); document.querySelector(`.card[data-k="${CSS.escape(h.dataset.k)}"]`)?.scrollIntoView({ block: 'nearest' }); link(h.dataset.k); } });
 
 // ---------- new meetings and building the log
+// a file on the window: its text goes into a new meeting, ready to check
+function takeFile(f) {
+  if (!f) return;
+  if (!project()) { toast('Start a project first, then drop the notes in.'); return; }
+  if (f.size > 20e6) { toast(`${f.name} is too big for meeting notes.`); return; }
+  const rd = new FileReader();
+  rd.onload = async () => {
+    const r = await api().read_file(f.name, rd.result.slice(rd.result.indexOf(',') + 1));
+    if (r.error) { toast(r.error); return; }
+    if ($('editor').hidden) newMeeting();
+    $('e-notes').value = r.notes; if (r.name && !$('e-name').value) $('e-name').value = r.name; if (r.date) $('e-date').value = r.date;
+    toast(`Read ${f.name}. Check the name and date, then build the log.`);
+  };
+  rd.onerror = () => toast(`Couldn't read ${f.name}.`);
+  rd.readAsDataURL(f);
+}
+$('e-file').onclick = () => $('e-pick').click();
+$('e-pick').onchange = (e) => { takeFile(e.target.files[0]); e.target.value = ''; };
+document.body.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.body.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); takeFile(e.dataTransfer.files[0]); } });
+
 function newMeeting() {
   S.meeting = null; renderSide();
   $('title').textContent = project().name; $('sub').textContent = 'Paste the notes from one meeting.';
-  $('e-name').value = ''; $('e-date').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); $('e-notes').value = '';
+  $('e-name').value = ''; $('e-date').value = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); $('e-notes').value = S.draft || '';
   view('editor'); updateBuild(); $('e-name').focus(); renderBoard();
 }
 $('add').onclick = $('new-meeting').onclick = newMeeting;
-$('e-cancel').onclick = () => openLatest();
+$('e-notes').addEventListener('input', () => { S.draft = $('e-notes').value; }); // half-typed notes survive a click elsewhere
+$('e-cancel').onclick = () => { S.draft = ''; openLatest(); };
 $('editor').onsubmit = async (e) => {
   e.preventDefault();
   if (!S.model) return;
@@ -234,13 +294,13 @@ $('editor').onsubmit = async (e) => {
   try {
     const r = await api().build($('e-name').value.trim(), $('e-date').value, $('e-notes').value, url, model);
     if (r.error) { toast(r.error); view('editor'); return; }
-    setState(r.state);
+    S.draft = ''; setState(r.state);
     openMeeting(project().meetings.find((m) => m.id === r.meeting.id) || r.meeting, true);
     if (!r.meeting.items.length) toast('The model found nothing to log in these notes.');
   } catch (err) { toast(`Something went wrong: ${err.message || err}`); view('editor'); }
   finally { clearInterval(tick); $('busy').hidden = true; }
 };
-window.debrief = { progress(i, n) { if (n > 1) $('busy-t').textContent = `Reading part ${Math.min(i + 1, n)} of ${n}`; } };
+window.debrief = { progress(i, n) { if (n > 1) $('busy-t').textContent = i + 1 === n && n % 2 === 0 ? 'Checking earlier items' : `Reading part ${Math.min(i + 1, n)} of ${n}`; } };
 
 // ---------- projects, sample, export
 $('new-project').onclick = () => { S.st.project = null; view('start'); $('title').textContent = 'Debrief'; $('sub').textContent = ''; $('p-name').focus(); renderBoard(); };
@@ -264,7 +324,7 @@ function setTab(v) {
   S.tab = v;
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   view(v);
-  if (v === 'follow') renderFollow();
+  if (v === 'follow') renderFollow(); else if (S.meeting) renderEarlier();
 }
 document.querySelectorAll('#tabs button').forEach((b) => (b.onclick = () => setTab(b.dataset.v)));
 

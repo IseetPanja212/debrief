@@ -114,6 +114,18 @@ class RaidBatch(unittest.TestCase):
             self.assertEqual([m[1] for m in meetings], ["2026-12-07", "2026-12-14", "2026-12-21"])
             self.assertEqual([m[2] for m in meetings], [2, 3, 1])
 
+    def test_due_dates(self):
+        monday = "2026-12-14"
+        for raw, quote, want in [("2026-12-20", "rerun it by Friday", "2026-12-18"), ("2024-12-18", "", "2026-12-18"), ("Friday", "", "2026-12-18"),
+                                 ("next Friday", "", "2026-12-25"), ("18 December", "", "2026-12-18"), ("January 6", "", "2027-01-06"), ("12/18", "", "2026-12-18"),
+                                 ("end of month", "", "2026-12-31"), ("after go-live", "", ""), ("2026-02-30", "", ""), ("", "", "")]:
+            with self.subTest(raw=raw):
+                self.assertEqual(rb.resolve_due(raw, monday, quote), want)
+
+    def test_keeps_whole_items_from_a_cut_off_reply(self):
+        got = rb.parse_model_json('{"items":[{"type":"Risk","title":"a {b}"},{"type":"Action","title":"b"},{"type":"Iss')
+        self.assertEqual([g["title"] for g in got], ["a {b}", "b"])
+
     def test_refuses_remote_servers(self):
         with self.assertRaises(SystemExit):
             rb.list_models("https://api.example.com/v1")

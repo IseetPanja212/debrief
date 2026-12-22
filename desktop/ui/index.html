@@ -28,18 +28,19 @@
   </nav>
 
   <section class="sheet" id="sheet">
-    <div class="sh"><div><h1 id="title">Debrief</h1><p id="sub"></p><div class="tabs" id="tabs" role="group" aria-label="Show" hidden><button data-v="notes" aria-pressed="true">Notes</button><button data-v="follow" aria-pressed="false">Follow through</button></div></div>
+    <div class="sh"><div><h1 id="title">Debrief</h1><p id="sub"></p><form id="medit" class="medit" hidden><input id="me-name" aria-label="Meeting name" required><input id="me-date" type="date" aria-label="Meeting date" required><button class="btn sm">Save</button><button type="button" class="link" id="me-x">Cancel</button></form><div class="tabs" id="tabs" role="group" aria-label="Show" hidden><button data-v="notes" aria-pressed="true">Notes</button><button data-v="follow" aria-pressed="false">Follow through</button></div></div>
       <div class="acts"><button class="btn" id="export" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11l4 6M13 11l-4 6"/></svg>Save Excel</button>
       <button class="btn pri" id="add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add meeting notes</button></div></div>
 
+    <div class="earlier" id="earlier" hidden></div>
     <div class="notes" id="notes" hidden></div>
 
     <div class="follow" id="follow" hidden></div>
 
     <form class="editor" id="editor" hidden>
       <div class="two"><label>Meeting<input id="e-name" placeholder="Weekly sync" required></label><label>Date<input id="e-date" type="date" required></label></div>
-      <label class="grow">Notes<textarea id="e-notes" placeholder="Paste raw notes, a transcript or bullet points. Debrief marks every risk, assumption, issue, decision and action it finds, and shows you the sentence each one came from." required></textarea></label>
-      <div class="erow"><span class="hint" id="e-hint"></span><button type="button" class="btn" id="e-cancel">Cancel</button><button class="btn pri" id="e-build">Build RAID log</button></div>
+      <label class="grow">Notes<textarea id="e-notes" placeholder="Paste raw notes, a transcript or bullet points. Or drop in a Word, text or Teams or Zoom transcript file. Debrief marks every risk, assumption, issue, decision and action it finds, and shows you the sentence each one came from." required></textarea></label>
+      <div class="erow"><button type="button" class="btn" id="e-file"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open a file</button><input type="file" id="e-pick" accept=".txt,.md,.docx,.vtt,.srt" hidden><span class="hint" id="e-hint"></span><button type="button" class="btn" id="e-cancel">Cancel</button><button class="btn pri" id="e-build">Build RAID log</button></div>
     </form>
 
     <div class="busy" id="busy" hidden><div class="pen"><i></i></div><b id="busy-t">Reading your notes</b><span id="busy-s"></span></div>
@@ -56,6 +57,7 @@
     <div class="bh"><h2 id="found">No items yet</h2>
       <div class="scope" id="scope" role="group" aria-label="Show"><button data-s="meeting" aria-pressed="true">This meeting</button><button data-s="project" aria-pressed="false">Whole project</button></div></div>
     <div id="lanes"></div>
+    <form class="byhand" id="byhand" hidden><select id="bh-type" aria-label="Type"><option>Action</option><option>Risk</option><option>Issue</option><option>Decision</option><option>Assumption</option></select><input id="bh-title" placeholder="Something the model missed" aria-label="Item"><button class="btn sm">Add</button></form>
   </aside>
   <svg class="wire" id="wire"></svg>
 </div>

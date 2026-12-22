@@ -30,6 +30,14 @@ This tool gets you the same result with a model running on your own laptop. The 
 
 [Download Debrief.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/Debrief.exe). Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
 
+Real projects have more than one meeting, so Debrief keeps up with them:
+
+- **It checks the notes against earlier items.** If this week's notes say "the test import went through", it points to last week's action and offers to mark it done, with the sentence that shows it. Nothing changes until you say yes, and anything the notes don't back up word for word is left out.
+- **It spots repeats.** A risk that comes up again can be folded into the original instead of being logged twice.
+- **It works out dates itself.** "By Friday" is worked out from the meeting date in code, because small models often get this wrong.
+- **It reads files,** including Word documents and Teams or Zoom transcripts (`.vtt`, `.srt`). Drop one on the window.
+- **You stay in charge of the log:** edit any title or detail, add what the model missed, and undo anything you delete. An ID that has been used is never given to a different item.
+
 Once the log exists, the **Follow through** tab covers what you'd do next:
 
 - **Send the follow-ups.** Debrief drafts one email per person with only their items, or a recap for everyone, and opens it in your email app so you can read it before sending.

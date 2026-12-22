@@ -5,6 +5,7 @@ model from Python means no browser permissions or CORS settings are needed.
 """
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -30,6 +31,7 @@ class Api:
     def __init__(self):
         self.window = None
         self.s = core.load()
+        self.gone = None
 
     # state the page renders from
     def _state(self) -> dict:
@@ -101,13 +103,112 @@ class Api:
         _, it = self._item(mid, iid)
         for k in ("owner", "due", "severity", "status", "title", "detail", "likelihood", "impact"):
             if k in fields:
-                it[k] = str(fields[k])[:500]
+                it[k] = str(fields[k])[:2000 if k == "detail" else 500]
+        self._stamp(it)
         self._save()
         return True
 
+    def _stamp(self, it: dict) -> None:
+        """Remembers when an item was closed, so each meeting shows only what closed since the last one."""
+        if follow.is_open(it):
+            it.pop("closed_on", None)
+        else:
+            it.setdefault("closed_on", follow.today().isoformat())
+
+    def add_item(self, mid: str, typ: str, title: str) -> dict:
+        m = self._meeting(mid)
+        p = self._project()
+        taken = [i for x in p["meetings"] for i in x["items"]] + [{"id": i} for i in p.get("used_ids", [])]
+        it = core.rb.assign_ids([{"type": typ if typ in core.LANE else "Action", "title": title.strip()[:200], "detail": "", "owner": "", "due": "",
+                                  "severity": "", "quote": "", "status": "Open", "source": m["name"], "by_hand": True}], taken)[0]
+        m["items"].append(it)
+        self._save()
+        return {"id": it["id"], "state": self._state()}
+
+    # ---------- what this meeting says about earlier items
+    def answer_update(self, mid: str, iid: str, accept: bool) -> dict:
+        m = self._meeting(mid)
+        u = next(x for x in m.get("updates", []) if x["id"] == iid)
+        m["updates"].remove(u)
+        if accept:
+            it = next(i for x in self._project()["meetings"] for i in x["items"] if i["id"] == iid)
+            if u["change"] == "done":
+                it["status"], it["closed_on"] = "Done", m["date"]
+            else:
+                it.update({k: u[k] for k in ("due", "owner") if u.get(k)})
+            it.setdefault("history", []).append({"date": m["date"], "meeting": m["name"], "quote": u["quote"], "change": u["change"]})
+        self._save()
+        return self._state()
+
+    def merge_item(self, mid: str, iid: str, merge: bool) -> dict:
+        """A new item that matches an earlier one: fold it in, or keep both."""
+        m, it = self._item(mid, iid)
+        old_id = it.pop("same_as", None)
+        if merge and old_id:
+            old = next(i for x in self._project()["meetings"] for i in x["items"] if i["id"] == old_id)
+            for k in ("due", "owner", "severity"):
+                if it.get(k):
+                    old[k] = it[k]
+            old.setdefault("history", []).append({"date": m["date"], "meeting": m["name"], "quote": it.get("quote", ""), "change": "raised again"})
+            m["items"].remove(it)
+            self._retire(iid)
+        self._save()
+        return self._state()
+
+    def _retire(self, iid: str) -> None:
+        """An ID that has been used is never given to a different item, since people may have quoted it."""
+        used = self._project().setdefault("used_ids", [])
+        if iid not in used:
+            used.append(iid)
+
+    # ---------- meetings and projects
+    def read_file(self, name: str, data: str) -> dict:
+        try:
+            r = core.read_file(name, base64.b64decode(data))
+        except ValueError as e:
+            return {"error": str(e)}
+        return r if r["notes"] else {"error": f"{name} has no text in it."}
+
+    def edit_meeting(self, mid: str, name: str, date: str) -> dict:
+        m = self._meeting(mid)
+        m["name"], m["date"] = name.strip()[:80] or m["name"], date or m["date"]
+        self._save()
+        return self._state()
+
+    def delete_meeting(self, mid: str) -> dict:
+        p, m = self._project(), self._meeting(mid)
+        self.gone = ("meeting", p, p["meetings"].index(m), m)
+        p["meetings"].remove(m)
+        self._save()
+        return self._state()
+
+    def delete_project(self) -> dict:
+        i = self.s.get("current", 0)
+        self.gone = ("project", self.s, i, self.s["projects"].pop(i))
+        self.s["current"] = 0
+        self._save()
+        return self._state()
+
+    def undo(self) -> dict:
+        """Puts back the last thing deleted."""
+        if self.gone:
+            kind, where, i, what = self.gone
+            if kind == "project":
+                where["projects"].insert(i, what)
+                where["current"] = i
+            elif kind == "meeting":
+                where["meetings"].insert(i, what)
+            else:
+                where["items"].insert(i, what)
+            self.gone = None
+            self._save()
+        return self._state()
+
     def delete_item(self, mid: str, iid: str) -> bool:
         m, it = self._item(mid, iid)
+        self.gone = ("item", m, m["items"].index(it), it)
         m["items"].remove(it)
+        self._retire(iid)
         self._save()
         return True
 

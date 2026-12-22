@@ -11,6 +11,7 @@ import sys
 import time
 import urllib.error
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -88,34 +89,106 @@ def decorate(meeting: dict) -> dict:
 
 # ---------- the local model
 def detect(servers=SERVERS) -> list[dict]:
-    out = []
-    for name, url in servers:
+    def look(server):
+        name, url = server
         try:
-            models = rb.list_models(url)
-            out.append({"name": name, "url": url, "up": True, "models": models})
+            return {"name": name, "url": url, "up": True, "models": rb.list_models(url)}
         except (urllib.error.URLError, OSError, ValueError, SystemExit):
-            out.append({"name": name, "url": url, "up": False, "models": []})
-    return out
+            return {"name": name, "url": url, "up": False, "models": []}
+
+    with ThreadPoolExecutor(max_workers=4) as pool:  # all at once, so one that's off doesn't hold up the rest
+        return list(pool.map(look, servers))
 
 
 def build(notes: str, meeting_name: str, date: str, project: dict, url: str, model: str, progress=None) -> dict:
     """Runs the notes through the model and returns a new meeting with its items."""
     existing = [it for m in project["meetings"] for it in m["items"]]
+    openi = [it for it in existing if (it.get("status") or "Open") not in ("Done", "Closed") and it["type"] != "Decision"]
     parts = rb.chunk_notes(notes)
+    total = len(parts) * (2 if openi else 1)
     done = {"n": 0}
 
-    def ask(messages):
+    def ask(messages, schema=rb.SCHEMA):
         if progress:
-            progress(done["n"], len(parts))
-        out = rb.complete(url, model, messages)
+            progress(done["n"], total)
+        out = rb.complete(url, model, messages, schema)
         done["n"] += 1
         return out
 
     t0 = time.time()
-    items = rb.extract(notes, ask, date, meeting_name, project["name"], existing)
-    meeting = {"id": uuid.uuid4().hex[:8], "name": meeting_name, "date": date, "notes": notes, "items": items,
+    items = rb.extract(notes, ask, date, meeting_name, project["name"], existing + [{"id": i} for i in project.get("used_ids", [])])
+    try:
+        updates = rb.find_updates(notes, lambda m: ask(m, rb.UPDATE_SCHEMA), date, openi)
+    except (ValueError, OSError, urllib.error.URLError):
+        updates = []  # the new log still stands if only this second pass fails
+    for it in items:
+        twin = max(openi, key=lambda o: same(o, it), default=None)
+        if twin and same(twin, it) >= 0.5:
+            it["same_as"] = twin["id"]
+    meeting = {"id": uuid.uuid4().hex[:8], "name": meeting_name, "date": date, "notes": notes, "items": items, "updates": updates,
                "model": model, "seconds": round(time.time() - t0)}
     return decorate(meeting)
+
+
+def same(a: dict, b: dict) -> float:
+    """How alike two items of the same type are, from 0 to 1."""
+    if a["type"] != b["type"]:
+        return 0
+    return max(rb.similarity(a["title"], b["title"]), rb.similarity(a["title"] + " " + a.get("detail", ""), b["title"] + " " + b.get("detail", "")))
+
+
+# ---------- reading notes and transcripts
+def read_transcript(text: str) -> str:
+    """Teams and Zoom transcripts (.vtt, .srt) as "Name: what they said", without the timestamps."""
+    lines, who_last = [], None
+    for block in re.split(r"\r?\n\s*\r?\n", text.lstrip("\ufeff")):
+        rows = [r for r in block.splitlines() if r.strip()]
+        at = next((i for i, r in enumerate(rows) if "-->" in r), None)
+        if at is None:
+            continue
+        said = " ".join(rows[at + 1:])
+        m = re.match(r"\s*<v(?:\.[^ >]*)? ([^>]+)>", said)
+        who = m[1].strip() if m else None
+        said = re.sub(r"<[^>]+>", "", said).strip()
+        if not who and (m := re.match(r"([A-Z][\w .'-]{1,40}): (.+)", said)):
+            who, said = m[1], m[2]
+        if not said:
+            continue
+        if lines and who == who_last:
+            lines[-1] += " " + said
+        else:
+            lines.append(f"{who}: {said}" if who else said)
+        who_last = who
+    return "\n".join(lines)
+
+
+def read_file(name: str, data: bytes) -> dict:
+    """Notes from a file, with a guess at the meeting's name and date from the file name."""
+    p = Path(name)
+    ext = p.suffix.lower()
+    if ext == ".docx":
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "notes.docx"
+            f.write_bytes(data)
+            try:
+                text = rb.read_notes(f)
+            except Exception:  # noqa: BLE001  not a Word file inside
+                raise ValueError(f"{p.name} looks damaged or password-protected, so Debrief can't read it.") from None
+    elif ext in (".txt", ".md", ".vtt", ".srt", ""):
+        text = data.decode("utf-16") if data[:2] in (b"\xff\xfe", b"\xfe\xff") else None
+        if text is None:
+            try:
+                text = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = data.decode("cp1252", errors="replace")
+        if ext in (".vtt", ".srt"):
+            text = read_transcript(text)
+    else:
+        raise ValueError(f"Debrief reads text, Markdown, Word (.docx) and transcript (.vtt, .srt) files, not {ext} files.")
+    m = re.search(r"(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})", p.stem)
+    title = re.sub(r"[-_ ]+", " ", re.sub(r"(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})", " ", p.stem)).strip()
+    return {"notes": text.strip(), "name": title[:60], "date": f"{m[1]}-{m[2]}-{m[3]}" if m and m[2] <= "12" and m[3] <= "31" else ""}
 
 
 # ---------- projects and meetings
@@ -139,7 +212,7 @@ def add_sample(s: dict) -> dict:
     kickoff = {"id": "sample0", "name": ear["name"], "date": ear["date"], "notes": ear["notes"], "items": first,
                "model": "sample", "seconds": 0}
     meeting = {"id": "sample", "name": "Weekly sync", "date": sm["meetingDate"], "notes": sm["notes"], "items": items,
-               "model": "sample", "seconds": 0}
+               "model": "sample", "seconds": 0, "updates": sm.get("updates") or ear["updates_later"]}
     s["projects"].insert(0, {"name": name, "meetings": [decorate(kickoff), decorate(meeting)],
                              "emails": {"Priya": "priya@example.org", "Marcus": "marcus@example.org"}})
     s["current"] = 0

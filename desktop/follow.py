@@ -23,6 +23,13 @@ def _d(s: str) -> date | None:
         return None
 
 
+TODAY: date | None = None  # tests pin this
+
+
+def today() -> date:
+    return TODAY or date.today()
+
+
 def nice(s: str) -> str:
     d = _d(s)
     return f"{d.day} {d.strftime('%b')}" if d else (s or "")
@@ -69,11 +76,20 @@ def changes(project: dict, meeting: dict) -> dict:
     """New items from this meeting, earlier items now closed or still open, and anything past its due date."""
     when = _d(meeting["date"]) or date.today()
     earlier = [it for m in project["meetings"] if m is not meeting and (_d(m["date"]) or when) <= when for it in m["items"]]
+    dates = sorted(d for m in project["meetings"] if m is not meeting and (d := _d(m["date"])) and d <= when)
+    since = dates[-1] if dates else None
+
+    def just_closed(it: dict) -> bool:
+        """Closed since the meeting before this one, not every item ever closed."""
+        on = _d(it.get("closed_on"))
+        return not is_open(it) and (on is None or since is None or on >= since)
+
+    now = max(when, today())
     view = lambda it: {k: it.get(k, "") for k in ("id", "type", "title", "owner", "due", "status")}
     overdue = [it for m in project["meetings"] for it in m["items"]
-               if it["type"] == "Action" and is_open(it) and (_d(it.get("due")) or when) < when]
+               if it["type"] == "Action" and is_open(it) and (_d(it.get("due")) or now) < now]
     return {"new": [view(i) for i in meeting["items"]],
-            "closed": [view(i) for i in earlier if not is_open(i)],
+            "closed": [view(i) for i in earlier if just_closed(i)],
             "open": [view(i) for i in earlier if is_open(i)],
             "overdue": [view(i) for i in overdue],
             "first": not earlier}
@@ -196,10 +212,12 @@ def _safe(name: str) -> str:
 
 
 def _write_csv(path: Path, header: list[str], rows: list[list]) -> Path:
+    # a leading apostrophe stops Excel running text such as "=HYPERLINK(...)" as a formula
+    plain = lambda v: "'" + v if isinstance(v, str) and re.match(r"[=+@]|-(?=[\w(=])", v) else v
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(header)
-        w.writerows(rows)
+        w.writerows([[plain(v) for v in r] for r in rows])
     return path
 
 
@@ -239,6 +257,8 @@ def _xlsx(path: Path, title: str, header: list[str], rows: list[list], widths: l
         c.font, c.fill = Font(bold=True, color="FFFFFF"), PatternFill("solid", fgColor="1F3A5F")
     for row in ws.iter_rows(min_row=2):
         for c in row:
+            if c.data_type == "f":  # text that starts with "=" is not a formula
+                c.data_type = "s"
             c.alignment = Alignment(wrap_text=True, vertical="top")
     for k, w in enumerate(widths):
         ws.column_dimensions[chr(65 + k)].width = w
