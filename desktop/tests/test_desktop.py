@@ -181,3 +181,16 @@ class Clipboard(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "Windows clipboard")
     def test_copy_text(self):
         self.assertTrue(core.copy_text("Copied by the Windows build check"))
+
+
+class Launch(unittest.TestCase):
+    def test_nothing_public_for_the_window_library_to_walk(self):
+        """pywebview scans public attributes when the window opens. A window object there froze every launch."""
+        api = app.Api()
+        api._window = object()
+        import inspect
+        for name in dir(api):
+            if name.startswith("_"):
+                continue
+            v = getattr(api, name)
+            self.assertTrue(inspect.ismethod(v) or type(v).__module__ == "builtins", f"{name} would be scanned at launch")
