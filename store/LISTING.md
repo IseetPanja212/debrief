@@ -29,37 +29,46 @@ Upload `Debrief.msix`. Desktop only.
 ## Store listing (English, United States)
 **Short description**
 
-> Turn meeting notes into a log of risks, issues, decisions and actions, on your own computer.
+> Paste your meeting notes. Get every risk, issue, decision and action, sorted and ready to send.
 
 **Description**
 
 ```
-Requires LM Studio or Ollama, free apps from other companies that run AI models on your computer, with a model downloaded. Without one you can still explore the sample project.
+You need LM Studio or Ollama to read your own notes. They're free apps from other companies that run AI models on your computer, and you'll need a model downloaded. The tour and the sample project work without one.
 
-Debrief uses live generative AI to read your meeting notes and sort them into risks, assumptions, issues, decisions and actions. AI makes mistakes, so every item shows the sentence it came from, and anything the notes don't back up is flagged. Read the log before you share it. "Report a bad AI result" in the sidebar tells me about anything harmful or wrong.
+Nobody wants to type up meeting notes. Paste yours in and Debrief highlights every risk, assumption, issue, decision and action, then sorts them onto a board with owners and due dates.
 
-What you get:
-Your notes with each point highlighted, next to a board you can edit.
-Owners and due dates, with "by Friday" turned into a real date.
-One log across many meetings. Debrief spots when an earlier item is finished or comes up again, and asks before it changes anything.
-Follow-up emails with only each person's items, opened in your own email app so you can read them first.
-A 5 by 5 risk grid, a draft agenda and a status summary.
-Files for Excel, Jira, Asana, Smartsheet and Microsoft Planner, plus a calendar file of due dates.
+First time here? A one-minute tour takes you through a sample meeting, from messy notes to follow-up emails.
 
-It reads pasted text, Word files, and transcripts from Teams or Zoom.
+Check it, don't just trust it
+Debrief uses live generative AI, and AI makes mistakes. Every item links to the sentence it came from, and anything the notes don't back up is flagged. Read the log before you share it. If the AI says something harmful or wrong, press "Report a bad AI result" in the sidebar.
 
-Your notes go only to the model on your own computer. There is no account, no server and no tracking. Projects are stored inside the app, so uninstalling it removes them. Save anything you need to Excel first.
+Stop chasing last week's actions
+Keep one log across all your meetings. Debrief notices when an older item is finished or comes up again, and asks before it changes anything.
+
+Follow up before the coffee gets cold
+Write one email per person with only their items. It opens in your own email app, so you read it before you send it. You also get a draft agenda, a status summary and a 5 by 5 risk grid.
+
+Skip the retyping
+Save files for Excel, Jira, Asana, Smartsheet and Microsoft Planner, plus a calendar file of due dates.
+
+Works with pasted text, Word files, and transcripts from Teams or Zoom.
+
+Your notes go only to the AI model on your own computer. No account, no server, no tracking. Projects are stored inside the app, so uninstalling it removes them. Save anything you need to Excel first.
 ```
 
 **Product features** (one per box)
 
-- Finds risks, assumptions, issues, decisions and actions in meeting notes
-- Shows the sentence behind every item
-- Runs with an AI model on your own computer
-- Spots finished and repeated items across meetings
-- Follow-up emails, agenda and status summary
-- Exports to Excel and common project trackers
-- Reads Word files and meeting transcripts
+- Messy notes in, clean log out: risks, assumptions, issues, decisions and actions
+- No mystery answers: every item links to the sentence it came from
+- Know who owes what, and by when
+- Catch finished and repeated items from earlier meetings
+- Send each person only their own follow-ups
+- Skip the retyping: save files for Excel, Jira, Asana, Smartsheet and Planner
+- Walk into the next meeting with the agenda already drafted
+- Bring notes as they are: pasted text, Word files, Teams or Zoom transcripts
+- New here? A one-minute tour gets you going
+- Private by design: the AI runs on your own computer
 
 **Search terms** (one per box)
 
@@ -73,9 +82,11 @@ Your notes go only to the model on your own computer. There is no account, no se
 
 **Screenshots**, from `store/listing`, with captions
 
-1. `1-notes-to-log.png`: Each point in the notes, and the log it becomes
-2. `2-follow-through.png`: Follow-ups and files for your tracker
-3. `3-day-look.png`: The day look
+1. `1-notes-to-log.png`: Messy notes in, clean log out
+2. `2-first-tour.png`: New here? Learn it in a minute
+3. `3-check-the-source.png`: See the exact sentence behind every item
+4. `4-follow-through.png`: Follow-ups and tracker files, ready to go
+5. `5-day-look.png`: Prefer it bright? Switch to the day look
 
 **Store logos:** `box-art-1080x1080.png`, `poster-720x1080.png`, `logo-300x300.png`
 
@@ -83,4 +94,4 @@ Your notes go only to the model on your own computer. There is no account, no se
 
 ## Notes for certification
 
-> No sign-in needed. To test without an AI model: open the app and press "Or open the sample project". Highlights, the board, "Follow through", editing and all exports work on the sample. To test the live AI: install Ollama from ollama.com, run "ollama pull qwen3:8b", reopen Debrief, press "Add meeting notes", paste any notes and build the log. The app uses live generative AI from a model the user installs on their own computer. Users can report content with "Report a bad AI result" in the sidebar, which emails me.
+> No sign-in needed. The first launch offers a one-minute tour on a built-in sample project, and it works without an AI model: press "Show me" and follow the steps. To skip it, choose "Skip", then press "Or open the sample project". Highlights, the board, "Follow through", editing and all exports work on the sample. The tour shows once and can be replayed from the sidebar. To test the live AI: install Ollama from ollama.com, run "ollama pull qwen3:8b", reopen Debrief, press "Add meeting notes", paste any notes and build the log. The app uses live generative AI from a model the user installs on their own computer. Users can report content with "Report a bad AI result" in the sidebar, which emails me.

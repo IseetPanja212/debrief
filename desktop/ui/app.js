@@ -16,7 +16,8 @@ const mock = (() => {
   const deco = (m) => { m.items.forEach((it) => { it.lane = lane[it.type]; const i = m.notes.toLowerCase().indexOf(it.quote.toLowerCase()); it.span = i >= 0 ? [i, i + it.quote.length] : null; it.check = it.span ? 'found' : 'missing'; }); return m; };
   const state = () => ({ theme: store.theme, system: 'night', projects: store.projects.map((p) => ({ name: p.name, count: p.meetings.reduce((a, m) => a + m.items.length, 0) })), current: store.current, project: store.projects[store.current] || null });
   return {
-    async get_state() { return state(); },
+    async get_state() { return { ...state(), first: new URLSearchParams(location.search).has('first') }; },
+    async toured() { return true; },
     async detect() { return { servers: [{ name: 'LM Studio', url: 'http://localhost:1234/v1', up: true, models: ['qwen3-14b-instruct'] }], pick: null }; },
     async set_model() { return true; },
     async new_project(name) { store.projects.unshift({ name, meetings: [] }); store.current = 0; return state(); },
@@ -179,12 +180,13 @@ function sweep() {
   const total = S.meeting.items.length;
   $('found').textContent = '0 items found';
   marks.forEach((mk, i) => setTimeout(() => {
+    if (!S.animate || !mk.isConnected) return;
     mk.classList.add('on');
-    setTimeout(() => { document.querySelector(`.card[data-k="${CSS.escape(mk.dataset.k)}"]`)?.classList.add('in'); $('found').textContent = `${++n} of ${total} items found`; if (n === marks.length) finishSweep(); }, 450);
+    setTimeout(() => { if (!S.animate || !mk.isConnected) return; document.querySelector(`.card[data-k="${CSS.escape(mk.dataset.k)}"]`)?.classList.add('in'); $('found').textContent = `${++n} of ${total} items found`; if (n === marks.length) finishSweep(); }, 450);
   }, 300 + i * 380));
   if (!marks.length) finishSweep();
 }
-function finishSweep() { document.querySelectorAll('.card').forEach((c) => c.classList.add('in')); $('found').textContent = countLabel(); S.animate = false; }
+function finishSweep() { document.querySelectorAll('#notes .hl').forEach((h) => h.classList.add('on')); document.querySelectorAll('.card').forEach((c) => c.classList.add('in')); $('found').textContent = countLabel(); S.animate = false; }
 function countLabel() { const n = boardItems().length; return n === 1 ? '1 item' : `${n} items`; }
 
 // ---------- board
@@ -204,7 +206,7 @@ function renderBoard() {
   }).join('');
   document.querySelectorAll('.card').forEach((c) => {
     if (!S.animate) c.classList.add('in');
-    c.onclick = (e) => { if (e.target.closest('.det,.twin')) return; S.open = S.open === c.dataset.k ? null : c.dataset.k; renderBoard(); focusMark(c.dataset.k); };
+    c.onclick = (e) => { if (e.target.closest('.det,.twin')) return; if (S.animate) finishSweep(); S.open = S.open === c.dataset.k ? null : c.dataset.k; renderBoard(); focusMark(c.dataset.k); };
     c.onkeydown = (e) => { if (e.key === 'Enter' && !e.target.closest('.det')) c.click(); };
   });
   document.querySelectorAll('.twin button').forEach((b) => (b.onclick = async () => { const c = b.closest('.card'); refresh(await api().merge_item(c.dataset.m, c.dataset.k, b.dataset.m === '1')); }));
@@ -412,10 +414,11 @@ async function start() {
   const st = await api().get_state();
   S.pref = st.theme || 'system'; S.system = st.system === 'light' ? 'day' : 'night';
   applyTheme(); setState(st); openLatest(); detect();
+  if (st.first) { Tour.welcome(); api().toured(); }
   if (new URLSearchParams(location.search).has('sample') && !st.projects.length) $('sample').click();
 }
 // Start once Python's side is really there, however long that takes, and try again if the first call fails
 (function boot() {
-  if (inApp && !bridge()) { setTimeout(boot, 50); return; }
+  if (typeof Tour === 'undefined' || (inApp && !bridge())) { setTimeout(boot, 50); return; }
   start().then(() => { window.appReady = true; window.appReadyAt = Date.now(); }).catch((e) => { console.error(e); start.done = false; setTimeout(boot, 500); });
 })();

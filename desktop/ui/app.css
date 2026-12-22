@@ -134,3 +134,30 @@ button,input,select,textarea{font:inherit;color:inherit}
 .px{border:0;background:none;color:var(--mut);font-size:16px;line-height:1;cursor:pointer;border-radius:6px;padding:2px 5px;margin-left:2px}.px:hover{color:var(--ink)}
 #sub .link{white-space:nowrap}#sub .link#m-edit{margin-left:4px}
 .hl sup{color:inherit;opacity:.8}
+
+/* first-run walkthrough */
+.spot{position:fixed;z-index:40;border-radius:12px;pointer-events:none;box-shadow:0 0 0 2px var(--lit),0 0 0 9999px var(--dim);transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1),width .35s cubic-bezier(.2,.8,.2,1),height .35s cubic-bezier(.2,.8,.2,1)}
+.spot.all{left:50%;top:50%;width:0;height:0;box-shadow:0 0 0 9999px var(--dim)}
+.coach{position:fixed;z-index:41;width:348px;padding:18px 20px 16px;transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1)}
+.coach.mid{left:50%;top:50%;transform:translate(-50%,-50%);width:450px;padding:30px 32px 26px}
+.coach h2{margin:0 0 6px;font:700 19px/1.2 var(--head);letter-spacing:-.2px;color:var(--ink)}
+.coach.mid h2{font-size:28px;line-height:1.12;margin-bottom:10px;text-wrap:balance}
+.coach p{margin:0 0 16px;color:var(--sub);font:400 14px/1.5 Public}
+.coach.mid p{font-size:15px;margin-bottom:22px}
+.coach-row{display:flex;align-items:center;gap:14px}
+.coach .btn.pri{min-height:36px;padding:0 16px}
+.coach .link{padding:6px 0;color:var(--sub);font:500 13px Public;text-underline-offset:3px}
+.coach .link.end{margin-left:auto;color:var(--mut)}
+.coach button:focus-visible{outline:2px solid var(--lit);outline-offset:3px}
+.coach-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ticks{display:flex;gap:4px;margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){.spot,.coach{transition:none}}
+#tour{align-self:flex-start;text-align:left}
+.day{--lit:#1b1d22;--dim:rgba(27,29,34,.5);--head:Familjen}.night{--lit:#eceef2;--dim:rgba(4,5,8,.68);--head:Familjen}
+.coach{background:var(--paper);border-radius:12px;box-shadow:0 0 0 1px var(--line),0 24px 60px -12px rgba(0,0,0,.6)}
+/* progress is a row of pen strokes, in the five colors of the log */
+.ticks i{width:22px;height:9px;border-radius:2px;transform:skewX(-14deg);background:var(--line)}
+.ticks i.on{background:var(--r)}.ticks i.on:nth-child(5n+2){background:var(--a)}.ticks i.on:nth-child(5n+3){background:var(--i)}.ticks i.on:nth-child(5n+4){background:var(--d)}.ticks i.on:nth-child(5n){background:var(--c)}
+.pens5{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font:500 13.5px Public;color:var(--ink)}
+.pens5 i{display:inline-block;width:14px;height:8px;border-radius:2px;transform:skewX(-14deg);margin-right:7px}
+@media (max-width:1250px){.app{grid-template-columns:206px 1fr 380px}.sh{flex-wrap:wrap}.sh>div:first-child{flex:1 1 100%}.sh .acts{margin-left:0}}

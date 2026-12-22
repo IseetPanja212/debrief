@@ -119,6 +119,21 @@ class Desktop(unittest.TestCase):
         self.assertIn("error", api.build("x", "2026-12-21", NOTES, "http://example.com/v1", "m"))
 
 
+class FirstRun(unittest.TestCase):
+    def setUp(self):
+        for f in core.data_dir().glob("projects.json"):
+            f.unlink()
+
+    def test_walkthrough_shows_once(self):
+        self.assertTrue(app.Api().get_state()["first"])
+        app.Api().toured()
+        self.assertFalse(app.Api().get_state()["first"])
+
+    def test_people_already_using_it_are_left_alone(self):
+        app.Api().open_sample()
+        self.assertFalse(app.Api().get_state()["first"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

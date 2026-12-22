@@ -59,7 +59,13 @@ class Api:
         core.save(self.s)
 
     def get_state(self) -> dict:
-        return self._state()
+        return dict(self._state(), first=not self.s.get("toured") and not self.s["projects"])
+
+    def toured(self) -> bool:
+        """The walkthrough shows itself once. Whether it was finished or skipped, the next launch is an ordinary one."""
+        self.s["toured"] = True
+        self._save()
+        return True
 
     def detect(self) -> dict:
         return {"servers": core.detect(), "pick": self.s.get("model")}
@@ -331,6 +337,12 @@ def smoke_test() -> int:
             if not ready or took > LAUNCH_LIMIT:
                 log("smoke: too slow to launch")
                 return
+            welcome = bool(window.evaluate_js("Tour.open"))
+            log(f"smoke: first-run welcome showing: {welcome}")
+            if os.environ.get("FIRST_RUN") and welcome != (os.environ["FIRST_RUN"] == "yes"):
+                log("smoke: the welcome should show on the first launch and never again")
+                return
+            window.evaluate_js("Tour.end(); 1")
             window.evaluate_js("document.getElementById('sample').click()")
             for _ in range(40):
                 time.sleep(0.5)
@@ -339,6 +351,20 @@ def smoke_test() -> int:
                     result["code"] = 0
                     break
             log(f"smoke: highlights and cards={n}")
+            if result["code"] == 0:
+                window.evaluate_js("Tour.start(); 1")
+                at = steps = 0
+                for _ in range(60):
+                    time.sleep(0.4)
+                    at, steps = window.evaluate_js("[Tour.open ? Tour.step + 1 : 0, Tour.steps]")
+                    if at == steps:
+                        break
+                    if at:
+                        window.evaluate_js("Tour.next(); 1")
+                log(f"smoke: walkthrough reached step {at} of {steps}")
+                window.evaluate_js("Tour.end(); 1")
+                if at != steps:
+                    result["code"] = 5
             if result["code"] == 0:
                 home = guard.still_home(window)
                 log(f"smoke: refused to open another web page: {home}")
