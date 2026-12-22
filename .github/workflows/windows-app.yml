@@ -40,6 +40,14 @@ jobs:
           if (-not $p.WaitForExit(120000)) { Write-Host "Self-test timed out"; Stop-Process -Id $p.Id -Force; exit 1 }
           Get-Content $env:DEBRIEF_LOG
           if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Make sure WebView2 is installed (Windows 10 and 11 have it; build servers may not)
+        run: |
+          $k = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+          if (Test-Path $k) { Write-Host "WebView2 $((Get-ItemProperty $k).pv) already installed" } else {
+            Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile "$env:RUNNER_TEMP\wv2.exe"
+            $i = Start-Process "$env:RUNNER_TEMP\wv2.exe" -ArgumentList "/silent /install" -PassThru; $null = $i.Handle; $i.WaitForExit(300000) | Out-Null
+            if (Test-Path $k) { Write-Host "Installed WebView2 $((Get-ItemProperty $k).pv)" } else { Write-Host "WebView2 still missing" }
+          }
       - name: Open the real window and load the sample
         working-directory: desktop
         env:

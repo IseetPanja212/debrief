@@ -145,10 +145,12 @@ def smoke_test() -> int:
     import webview
     result = {"code": 1}
     api = Api()
+    log("smoke: starting")
 
     def run(window):
         try:
-            window.events.loaded.wait(30)
+            log("smoke: window thread running")
+            log(f"smoke: page loaded={window.events.loaded.wait(30)}")
             time.sleep(1.5)
             window.evaluate_js("document.getElementById('sample').click()")
             for _ in range(40):
@@ -164,7 +166,8 @@ def smoke_test() -> int:
             window.destroy()
 
     api.window = webview.create_window("Debrief", url=str(UI), js_api=api, width=1360, height=860)
-    threading.Timer(90, lambda: os._exit(3)).start()
+    log("smoke: window created")
+    threading.Timer(90, lambda: (log("smoke: gave up after 90 seconds"), os._exit(3))).start()
     webview.start(run, api.window, gui="edgechromium" if sys.platform == "win32" else None)
     return result["code"]
 
