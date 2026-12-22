@@ -111,3 +111,9 @@ class Desktop(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Clipboard(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Windows clipboard")
+    def test_copy_text(self):
+        self.assertTrue(core.copy_text("Copied by the Windows build check"))
