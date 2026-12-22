@@ -24,9 +24,13 @@ This tool gets you the same result with a model running on your own laptop. The 
 - Exports to Excel (with a summary sheet), CSV, or Markdown for Confluence, Notion, Jira or GitHub
 - Splits long notes into parts so smaller models with short context windows still work
 
-## Windows app for a whole folder of notes
+## Windows app
 
-[Download Debrief.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/Debrief.exe). Start LM Studio's server with a model loaded, then drag a folder of meeting notes onto the app, or double-click it and pick the folder. It writes `RAID log.xlsx` into the folder and opens it. You don't need to install anything, Python included.
+![Debrief for Windows: meeting notes marked with highlighter colours next to a board of risks, assumptions, issues, decisions and actions, with a line linking one item to its sentence](docs/desktop-app.png)
+
+[Download Debrief.exe](https://github.com/IseetPanja212/raid-log-builder/releases/latest/download/Debrief.exe). Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
+
+You don't need to install anything, Python included. Your projects stay on your computer.
 
 ## Batch mode in Python
 
