@@ -29,6 +29,14 @@ def log(msg: str) -> None:
 LAUNCH_LIMIT = 15  # seconds from double-click to usable, on a slow build server
 
 
+def start_window(*args) -> None:
+    """Opens the window. The browser part keeps its files between launches, because building them from nothing each time is slow."""
+    import webview
+    store = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Debrief", "window")
+    webview.start(*args, gui="edgechromium" if sys.platform == "win32" else None, private_mode=False, storage_path=store,
+                  debug=bool(os.environ.get("DEBRIEF_DEBUG")))
+
+
 class Api:
     def __init__(self):
         self._window = None  # the underscore matters: pywebview walks every public attribute at launch, and walking a window freezes it
@@ -303,6 +311,8 @@ def smoke_test() -> int:
                 ready = window.evaluate_js("window.appReady === true")
                 time.sleep(0.05)
             took = time.time() - began
+            t = window.evaluate_js("({page: performance.timeOrigin, parsed: performance.timing.domContentLoadedEventEnd, ready: window.appReadyAt || 0})") or {}
+            log("smoke: seconds after launch: " + ", ".join(f"{k} {v / 1000 - began:.1f}" for k, v in t.items() if v))
             log(f"smoke: ready to use {took:.1f} seconds after launch (limit {LAUNCH_LIMIT})")
             if not ready or took > LAUNCH_LIMIT:
                 log("smoke: too slow to launch")
@@ -324,9 +334,12 @@ def smoke_test() -> int:
 
     api._window = webview.create_window("Debrief", url=str(UI), js_api=api, width=1360, height=860)
     log("smoke: window created")
+    for name in ("shown", "before_load", "loaded"):
+        def noted(name=name):
+            log(f"smoke: {name} at {time.time() - began:.1f}")
+        setattr(api._window.events, name, getattr(api._window.events, name) + noted)
     threading.Timer(90, lambda: (log("smoke: gave up after 90 seconds"), os._exit(3))).start()
-    import tempfile
-    webview.start(run, api._window, gui="edgechromium" if sys.platform == "win32" else None, private_mode=True, storage_path=tempfile.mkdtemp())
+    start_window(run, api._window)
     return result["code"]
 
 
@@ -339,7 +352,7 @@ def main() -> int:
     api = Api()
     bg = "#101216" if core.system_theme() == "dark" else "#e9ebe6"
     api._window = webview.create_window("Debrief", url=str(UI), js_api=api, width=1380, height=880, min_size=(1040, 660), background_color=bg)
-    webview.start(gui="edgechromium" if sys.platform == "win32" else None, debug=bool(os.environ.get("DEBRIEF_DEBUG")))
+    start_window()
     return 0
 
 
