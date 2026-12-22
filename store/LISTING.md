@@ -3,7 +3,7 @@
 Copy each answer into the matching box in Partner Center.
 
 ## Name
-First choice: **Debrief**. If it's taken: Debrief Notes, Debrief Log. The Store rejects names with extra keywords in them, so keep it short.
+Reserved: **Debrief**
 
 ## Pricing and availability
 All markets, public, **Free**.
