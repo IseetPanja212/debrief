@@ -102,7 +102,6 @@ No build step and no dependencies. It's plain HTML, CSS and JavaScript modules.
 ```
 npm test                                                # unit tests (Node 20+)
 cd python && python -m unittest discover -s tests       # batch script tests, with a fake model server
-python3 tests/e2e.py                                    # full browser run against a fake model server (needs Playwright)
 ```
 
 The unit and Python tests run on every push through GitHub Actions.
