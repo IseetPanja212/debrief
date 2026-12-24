@@ -13,3 +13,5 @@
 @media(max-width:820px){.open-in{grid-template-columns:minmax(0,1fr);padding:28px 20px 56px}.open p{font-size:17px}#opening{margin:0 -8px}}
 .open{background:#e9ebe6;color:#1b1d22;--of:Fam;--os:#454a53;--ol:rgba(20,24,30,.3);--ob:#1b1d22;--ot:#fff}
 th{position:relative}#conn-pill{display:inline-block;margin:0 0 10px;padding:3px 10px;background:#eceee9;color:#3a3f46}#conn-pill.on,#conn-pill.ok{background:#dff3e3;color:#14532a}
+:root{--wb:#101216;--wl:rgba(27,29,34,.16);--wi:#c2c7cf;--wg:#1b1d22;--wt:#fff}
+.setup{padding-top:28px;padding-bottom:28px}.setup h2{margin:0 0 8px;font:700 24px/1.2 Fam}.setup p{max-width:72ch;margin:0 0 10px;font-size:16px;line-height:1.55}

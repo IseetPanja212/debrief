@@ -1,0 +1,20 @@
+/* Only what a browser tab needs on top of the app's own styles */
+.webbar{display:none}
+.alone .webbar{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 22px;font:600 13.5px Public;border-bottom:1px solid var(--line)}
+.alone .webbar a{color:inherit;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+.alone .app{height:calc(100vh - 45px)}
+@media(max-width:1100px){
+ body{width:100%!important;min-width:0!important;height:auto!important;min-height:100vh;overflow:auto!important}
+ .app,.alone .app{display:block!important;height:auto;padding-bottom:24px}.wire{display:none}
+ .side{padding:14px 16px 6px}.brand{padding:0 0 8px}.side .grp,#new-meeting,.side .foot > .link:not(#m-check){display:none}
+ #meetings,#projects{display:flex;gap:6px;overflow-x:auto}#projects:not(:has(a:nth-child(2))),#new-project{display:none}.side a{min-height:44px;flex:none}
+ .side .foot{margin:6px 0 0;padding:10px 0 6px}.themes{display:none}#m-check{min-height:44px}
+ .sheet{margin:0 10px;border-radius:14px}.sh{padding:16px 16px 12px;flex-wrap:wrap}.sh>div:first-child{flex:1 1 100%}.sh h1{font-size:23px}.sh .acts{margin:0;flex-wrap:wrap}
+ .btn,.btn.sm{min-height:44px}.tabs button,.scope button{min-height:40px}
+ .notes{padding:14px 18px 18px;overflow:visible;font-size:16px}.earlier{margin:12px 14px 0;max-height:none}.up{flex-wrap:wrap}
+ .follow{padding:4px 16px 24px;overflow:visible}.editor{padding:16px}.editor textarea{min-height:320px}.erow{flex-wrap:wrap}.erow .hint{flex:1 1 100%}.start{padding:32px 18px}.pf{flex-wrap:wrap}.busy{position:static;min-height:320px;padding:40px 0}
+ .compose{grid-template-columns:1fr}.board{padding:18px 14px 0;overflow:visible}#lanes{overflow:visible}.bh{flex-wrap:wrap;gap:8px}
+ .byhand{flex-wrap:wrap}.byhand input{min-height:44px;flex:1 1 180px}.byhand select{min-height:44px}
+ .det input,.det select,.det textarea,.editor input{font-size:16px}
+}
+@media(max-width:640px){.rr{grid-template-columns:auto 1fr auto!important}.tr{grid-template-columns:1fr auto!important}}

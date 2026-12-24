@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debrief, running in your browser</title>
+<meta name="description" content="The Debrief app in a browser tab. Meeting notes to a RAID log, using the AI model on your own computer. Your notes never leave it.">
+<link rel="canonical" href="https://iseetpanja212.github.io/debrief/try.html">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="desktop/ui/style.css">
+<link rel="stylesheet" href="desktop/ui/app.css">
+<link rel="stylesheet" href="web/web.css">
+</head>
+<body class="night">
+<div class="webbar"><a href="./">About Debrief</a><a href="https://apps.microsoft.com/detail/9N9KPC76TPDZ">Get the Windows app</a></div>
+<div class="app" id="app">
+  <nav class="side">
+    <div class="brand"><span class="pens"><i style="background:var(--r)"></i><i style="background:var(--a)"></i><i style="background:var(--i)"></i><i style="background:var(--d)"></i><i style="background:var(--c)"></i></span>Debrief</div>
+    <div class="grp">Meetings</div>
+    <div id="meetings"></div>
+    <a id="new-meeting"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add meeting notes</a>
+    <div class="grp">Projects</div>
+    <div id="projects"></div>
+    <a id="new-project"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New project</a>
+    <div class="foot">
+      <div class="model" id="model">
+        <span class="lamp" id="lamp"></span>
+        <div class="mi"><b id="m-name">Looking for a model</b><select id="m-pick" aria-label="Model" hidden></select><span id="m-note"></span></div>
+      </div>
+      <button class="link" id="m-check">Look for LM Studio or Ollama</button>
+      <button class="link" id="tour">Take the one-minute tour</button><button class="link" id="replay">Replay the intro</button>
+      <button class="link" id="ai-report" title="Opens an email. Nothing from your notes is added to it.">Report a bad AI result</button>
+      <div class="themes" role="group" aria-label="Look"><button data-t="system">Auto</button><button data-t="night">Night</button><button data-t="day">Day</button></div>
+    </div>
+  </nav>
+
+  <section class="sheet" id="sheet">
+    <div class="sh"><div><h1 id="title">Debrief</h1><p id="sub"></p><form id="medit" class="medit" hidden><input id="me-name" aria-label="Meeting name" required><input id="me-date" type="date" aria-label="Meeting date" required><button class="btn sm">Save</button><button type="button" class="link" id="me-x">Cancel</button></form><div class="tabs" id="tabs" role="group" aria-label="Show" hidden><button data-v="notes" aria-pressed="true">Notes</button><button data-v="follow" aria-pressed="false">Follow through</button></div></div>
+      <div class="acts"><button class="btn" id="export" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11l4 6M13 11l-4 6"/></svg>Save Excel</button>
+      <button class="btn pri" id="add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add meeting notes</button></div></div>
+
+    <div class="earlier" id="earlier" hidden></div>
+    <div class="notes" id="notes" hidden></div>
+
+    <div class="follow" id="follow" hidden></div>
+
+    <form class="editor" id="editor" hidden>
+      <div class="two"><label>Meeting<input id="e-name" placeholder="Weekly sync" required></label><label>Date<input id="e-date" type="date" required></label></div>
+      <label class="grow">Notes<textarea id="e-notes" placeholder="Paste raw notes, a transcript or bullet points. Or drop in a Word, text or Teams or Zoom transcript file. Debrief marks every risk, assumption, issue, decision and action it finds, and shows you the sentence each one came from." required></textarea></label>
+      <div class="erow"><button type="button" class="btn" id="e-file"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z"/></svg>Open a file</button><input type="file" id="e-pick" accept=".txt,.md,.docx,.vtt,.srt" hidden><span class="hint" id="e-hint"></span><button type="button" class="btn" id="e-cancel">Cancel</button><button class="btn pri" id="e-build">Build RAID log</button></div>
+    </form>
+
+    <div class="busy" id="busy" hidden><div class="pen"><i></i></div><b id="busy-t">Reading your notes</b><span id="busy-s"></span></div>
+
+    <div class="start" id="start" hidden>
+      <h2>Turn meeting notes into a RAID log</h2>
+      <p>Start a project, paste your notes, and your local AI model marks every risk, assumption, issue, decision and action. Each one links back to the sentence it came from, so you can check it.</p>
+      <form id="p-form" class="pf"><input id="p-name" placeholder="Project name, like Donor CRM migration" required><button class="btn pri">Start project</button></form>
+      <button class="link" id="sample">Or open the sample project</button>
+    </div>
+  </section>
+
+  <aside class="board" id="board">
+    <div class="bh"><h2 id="found">No items yet</h2>
+      <div class="scope" id="scope" role="group" aria-label="Show"><button data-s="meeting" aria-pressed="true">This meeting</button><button data-s="project" aria-pressed="false">Whole project</button></div></div>
+    <div id="lanes"></div>
+    <form class="byhand" id="byhand" hidden><select id="bh-type" aria-label="Type"><option>Action</option><option>Risk</option><option>Issue</option><option>Decision</option><option>Assumption</option></select><input id="bh-title" placeholder="Something the model missed" aria-label="Item"><button class="btn sm">Add</button></form>
+  </aside>
+  <svg class="wire" id="wire"></svg>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="web/api.js"></script>
+<script defer src="desktop/ui/app.js"></script>
+<script defer src="desktop/ui/opening.js"></script>
+<script defer src="desktop/ui/intro.js"></script>
+<script defer src="desktop/ui/coach.js"></script>
+<script defer src="desktop/ui/tour.js"></script>
+</body>
+</html>

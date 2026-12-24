@@ -93,7 +93,7 @@ Your browser may ask whether the page can reach apps on your device. Click Allow
 | `js/llm.js` | Connects to any OpenAI-compatible local server (LM Studio and Ollama both qualify). Asks for structured JSON output and falls back to plain output if the server doesn't support it. |
 | `js/raid.js` | The prompt, splitting long notes, reading the model's JSON (including replies from reasoning models), cleaning up fields, checking quotes against the notes, merging duplicates and numbering. |
 | `js/export.js` | Excel, CSV and Markdown export. The Excel writer is about 100 lines with no libraries. CSV cells that start with `=`, `+`, `-` or `@` are escaped so a spreadsheet can't run them as formulas. |
-| `js/app.js` | The interface. |
+| `try.html`, `web/` | The app in a browser tab. `try.html` is made from the app's own page by `tools/make-try.mjs`; `web/engine.js` gives the same answers as the Python side |
 
 No build step and no dependencies. It's plain HTML, CSS and JavaScript modules.
 

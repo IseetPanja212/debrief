@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Debrief: meeting notes to a RAID log, on your own computer</title>
 <meta name="description" content="Paste meeting notes and get a Risks, Assumptions, Issues, Decisions and Actions log. Uses the AI model on your own computer through LM Studio or Ollama, so your notes never leave it.">
 <meta property="og:title" content="Debrief">
@@ -18,7 +18,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/hero.css">
-<script type="module" src="js/app.js"></script>
+<link rel="stylesheet" href="web/shell.css">
 <script defer src="js/opening.js"></script>
 <script defer src="js/hero.js"></script>
 </head>
@@ -29,128 +29,25 @@
       <span class="open-name">Debrief</span>
       <h1>Messy notes in. Clean log out.</h1>
       <p>Paste your notes and get every risk, issue, decision and action. The AI runs on your computer, so your notes stay there.</p>
-      <div class="open-go"><a class="main" href="https://apps.microsoft.com/detail/9N9KPC76TPDZ">Get it from Microsoft Store</a><a href="#notes-in">Try it here</a></div>
+      <div class="open-go"><a class="main" href="https://apps.microsoft.com/detail/9N9KPC76TPDZ">Get it from Microsoft Store</a><a href="#try">Try it here</a></div>
     </div>
     <div id="opening"></div>
   </div>
   <button id="open-again" class="open-again">Replay</button>
 </header>
 
-<main class="wrap">
-<div class="inputs" id="notes-in">
-  <section class="side">
-    <div class="card">
-      <h2><span class="step">1</span> Connect your model</h2>
-      <span id="conn-pill" class="pill off" role="status">No model connected</span>
-      <div id="conn-state" class="conn wait" role="status" aria-live="polite">
-        <strong id="conn-title">Looking for LM Studio on this computer...</strong>
-        <span id="conn-body"></span>
-      </div>
-      <div class="row" id="model-row" hidden>
-        <label for="model">Model</label>
-        <select id="model"></select>
-      </div>
-      <div class="btns">
-        <button id="connect" class="btn ghost">Check again</button>
-      </div>
-      <p class="fine">This page keeps checking every few seconds, so it connects by itself once LM Studio is ready.</p>
-      <details id="advanced">
-        <summary>Use Ollama or a different address</summary>
-        <div class="row">
-          <label for="preset">App</label>
-          <select id="preset">
-            <option value="auto">Find it automatically</option>
-            <option value="lmstudio">LM Studio</option>
-            <option value="ollama">Ollama</option>
-            <option value="custom">Other (custom address)</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="base-url">Address</label>
-          <input id="base-url" spellcheck="false" autocomplete="off">
-        </div>
-      </details>
-      <details id="setup">
-        <summary>First time? Setup takes two minutes</summary>
-        <div class="setup">
-          <h3>LM Studio</h3>
-          <ol>
-            <li>Download and load any chat model. A 7B to 14B instruct model works well.</li>
-            <li>Open the <b>Developer</b> tab and turn the server on.</li>
-            <li>In the server settings, turn on <b>Enable CORS</b>.</li>
-            <li>Come back here and click <b>Connect</b>.</li>
-          </ol>
-          <h3>Ollama</h3>
-          <ol>
-            <li>Pull a model, for example <code>ollama pull qwen3:8b</code>.</li>
-            <li>Let this page talk to it by setting <code>OLLAMA_ORIGINS</code> to <code>https://iseetpanja212.github.io</code>, then restart Ollama.</li>
-            <li>Pick Ollama above and click <b>Connect</b>.</li>
-          </ol>
-          <p class="fine">Your browser may ask whether this page can reach apps on your device or local network. Click Allow. Works in Chrome, Edge and Firefox. Safari may block connections to your own computer.</p>
-        </div>
-      </details>
+<main>
+  <section class="stage" id="try" aria-label="Debrief, running in your browser">
+    <div class="win">
+      <div class="win-bar"><span>This is the app, running in your browser on sample notes. For your own notes, connect LM Studio or Ollama on this computer.</span><a href="try.html">Open full screen</a></div>
+      <iframe src="try.html" title="Debrief, running in your browser" loading="lazy" allow="clipboard-write"></iframe>
+      <a class="win-shot" href="try.html"><img src="docs/try-phone.png" alt="Debrief showing sample meeting notes with the risks and actions marked" width="390" height="560" loading="lazy"><span>Open Debrief</span></a>
     </div>
-
-    <p class="privacy">
-      <b>Where your notes go:</b> only to the model on your own computer. This page is locked so it can't send data anywhere else, and your log is saved in this browser only. <a href="https://github.com/IseetPanja212/debrief">Read the code</a>.
-    </p>
   </section>
-  <section class="card notes">
-      <h2><span class="step">2</span> Paste your notes</h2>
-      <div class="row two">
-        <div><label for="project">Project</label><input id="project" placeholder="Optional"></div>
-        <div><label for="meeting-date">Meeting date</label><input id="meeting-date" type="date"></div>
-      </div>
-      <div class="row">
-        <label for="source">Meeting name</label>
-        <input id="source" placeholder="e.g. Weekly sync">
-      </div>
-      <div class="row">
-        <label for="notes">Notes</label>
-        <textarea id="notes" rows="11" placeholder="Paste raw notes, a transcript or bullet points."></textarea>
-      </div>
-      <div class="btns">
-        <button id="extract" class="btn primary" disabled>Build RAID log</button>
-        <button id="stop" class="btn ghost" hidden>Stop</button>
-        <button id="sample" class="btn ghost">Try a sample</button>
-      </div>
-      <p id="run-msg" class="msg" aria-live="polite"></p>
-    </section>
-</div>
-
-  <section class="card log">
-    <div class="log-head">
-      <h2><span class="step">3</span> Review and export</h2>
-      <div class="btns">
-        <button id="add" class="btn ghost small">Add item</button>
-        <button id="xlsx" class="btn small">Excel</button>
-        <button id="csv" class="btn ghost small">CSV</button>
-        <button id="md" class="btn ghost small">Copy as Markdown</button>
-        <button id="clear" class="btn ghost small danger">Clear log</button>
-      </div>
-    </div>
-    <div class="filters" role="group" aria-label="Filter by type">
-      <button class="chip on" data-type="">All <span id="n-all">0</span></button>
-      <button class="chip t-risk" data-type="Risk">Risks <span id="n-Risk">0</span></button>
-      <button class="chip t-assumption" data-type="Assumption">Assumptions <span id="n-Assumption">0</span></button>
-      <button class="chip t-issue" data-type="Issue">Issues <span id="n-Issue">0</span></button>
-      <button class="chip t-decision" data-type="Decision">Decisions <span id="n-Decision">0</span></button>
-      <button class="chip t-action" data-type="Action">Actions <span id="n-Action">0</span></button>
-      <input id="search" type="search" placeholder="Search" aria-label="Search the log">
-    </div>
-    <p id="sample-note" class="banner" hidden>This is sample output so you can see how it works. No model was used. Connect your own model to build a log from your notes.</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>ID</th><th>Type</th><th>Title and detail</th><th>Owner</th><th>Due</th><th>Severity</th><th>Status</th><th><span class="sr">Remove</span></th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div id="empty" class="empty">
-        <p>Your RAID log shows up here.</p>
-        <p class="fine">Each meeting you process gets added to the same log, so you can build it up over a project.</p>
-      </div>
-    </div>
+  <section class="wrap setup">
+    <h2>Connect your own model</h2>
+    <p><b>LM Studio:</b> load a chat model, open the Developer tab, start the server and turn on CORS. Then press "Look for LM Studio or Ollama" in the app above. <b>Ollama:</b> set OLLAMA_ORIGINS to https://iseetpanja212.github.io and restart it.</p>
+    <p>Your browser may ask to let this page reach apps on your computer. The Windows app needs none of this and finds your model by itself.</p>
   </section>
 </main>
 
