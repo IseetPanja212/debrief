@@ -28,7 +28,7 @@ This tool gets you the same result with a model running on your own laptop. The 
 
 ![Debrief for Windows: meeting notes marked with highlighter colours next to a board of risks, assumptions, issues, decisions and actions, with a line linking one item to its sentence](docs/desktop-app.png)
 
-[Download Debrief.exe](https://github.com/IseetPanja212/debrief/releases/latest/download/Debrief.exe). Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
+**[Get Debrief from the Microsoft Store](https://apps.microsoft.com/detail/9N9KPC76TPDZ)**. It's free. Start LM Studio's server or Ollama with a model loaded, then open the app. Paste a meeting's notes and Debrief marks every risk, assumption, issue, decision and action in the notes and drops each one on the board. Hover an item to see the sentence it came from, and anything the model can't back up with a quote is flagged. Edit owners, dates and status on the board, keep several meetings per project, and save the whole log to Excel. The app talks to your model directly, so there's no browser setting to change.
 
 The first time you open it, a one-minute tour walks you through a sample meeting. It shows once, and "Take the one-minute tour" in the sidebar brings it back.
 
